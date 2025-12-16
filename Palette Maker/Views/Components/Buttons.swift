@@ -85,7 +85,7 @@ struct ScaleButtonStyle: ButtonStyle {
     }
 }
 
-/// Small copy button for hex colors
+/// Small copy button with icon for hex colors
 struct CopyButton: View {
     let onCopy: () -> Void
     
@@ -94,17 +94,17 @@ struct CopyButton: View {
             HapticManager.lightImpact()
             onCopy()
         }) {
-            Text("Copy")
-                .font(.system(size: 10, weight: .medium))
+            Image(systemName: "doc.on.doc")
+                .font(.system(size: 16, weight: .medium))
                 .foregroundColor(.secondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+                .frame(width: 32, height: 28)
                 .background(
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: 6)
                         .fill(Color(.systemGray6))
                 )
         }
         .buttonStyle(ScaleButtonStyle())
+        .accessibilityLabel("Copy color")
     }
 }
 
