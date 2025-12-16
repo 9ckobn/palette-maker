@@ -1,6 +1,33 @@
 import PhotosUI
 import SwiftUI
 
+// MARK: - Design Colors
+private struct DesignColors {
+    // Hero gradient: top #870207 to bottom #D98600
+    static let heroGradient = LinearGradient(
+        colors: [Color(hex: "870207"), Color(hex: "D98600")],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    // Button gradient: top #FFE031 to bottom #FE9B5D
+    static let buttonGradient = LinearGradient(
+        colors: [Color(hex: "FFE031"), Color(hex: "FE9B5D")],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    // Radial gradient for bottom section
+    static func paletteBackgroundGradient(size: CGSize) -> RadialGradient {
+        RadialGradient(
+            colors: [Color(hex: "8C000D"), Color(hex: "160002")],
+            center: UnitPoint(x: 0.5013, y: 0.8862),
+            startRadius: 0,
+            endRadius: size.height * 0.8862
+        )
+    }
+}
+
 /// Main home screen with palette history
 struct MainScreenView: View {
     @EnvironmentObject var appViewModel: AppViewModel
@@ -13,18 +40,240 @@ struct MainScreenView: View {
     @State private var isLoadingPhoto = false
     
     var body: some View {
-        ZStack {
-            Color(.systemGroupedBackground)
-                .ignoresSafeArea()
+        GeometryReader { geometry in
+            let screenWidth = geometry.size.width
+            let screenHeight = geometry.size.height
+            let safeAreaTop = geometry.safeAreaInsets.top
             
-            VStack(spacing: 0) {
-                // Top section (non-scrollable)
-                topSection
+            // Hero section takes 58% of screen height
+            let heroHeight = screenHeight * 0.58
+            let scrollHeight = screenHeight * 0.42
+            
+            ZStack {
+                // Full screen background
+                VStack(spacing: 0) {
+                    // Hero section gradient background
+                    DesignColors.heroGradient
+                        .frame(height: heroHeight + safeAreaTop)
+                    
+                    // Palette section radial gradient background
+                    DesignColors.paletteBackgroundGradient(size: CGSize(
+                        width: screenWidth,
+                        height: scrollHeight
+                    ))
+                }
+                .ignoresSafeArea()
                 
-                // Bottom section (scrollable palettes list)
-                bottomSection
+                // Content
+                VStack(spacing: 0) {
+                    // Hero Section with safe area inset passed
+                    heroSection(
+                        screenWidth: screenWidth,
+                        screenHeight: screenHeight,
+                        heroHeight: heroHeight,
+                        safeAreaTop: safeAreaTop
+                    )
+                    .frame(height: heroHeight + safeAreaTop)
+                    
+                    // Palette History Section
+                    paletteSection
+                        .frame(height: scrollHeight)
+                }
+                
+                // Settings button - INDEPENDENT overlay, doesn't affect layout
+                VStack {
+                    HStack {
+                        Spacer()
+                        Button(action: {
+                            HapticManager.lightImpact()
+                            appViewModel.navigateToSettings()
+                        }) {
+                            Image(systemName: "gearshape.fill")
+                                .font(.system(size: screenWidth * 0.055))
+                                .foregroundColor(.white.opacity(0.8))
+                                .frame(width: 44, height: 44)
+                        }
+                        .padding(.trailing, 16)
+                        .padding(.top, safeAreaTop + 48)
+                    }
+                    Spacer()
+                }
+                
+                // Overlays
+                overlays
+            }
+        }
+        .ignoresSafeArea(edges: .top)
+        .onAppear {
+            viewModel.refreshPalettes()
+            viewModel.checkPermissions()
+            selectedPhotoItem = nil
+        }
+        .onChange(of: selectedPhotoItem) { _, newItem in
+            guard let item = newItem else { return }
+            loadSelectedPhoto(from: item)
+        }
+    }
+    
+    // MARK: - Hero Section (All Percentage-Based with Safe Area)
+    
+    private func heroSection(screenWidth: CGFloat, screenHeight: CGFloat, heroHeight: CGFloat, safeAreaTop: CGFloat) -> some View {
+        // Percentage-based measurements
+        let horizontalPadding = screenWidth * 0.04
+        let iconSize = screenWidth * 0.60 // 60% of screen width (large, prominent)
+        let buttonWidth = screenWidth * 0.42
+        let buttonHeight = screenHeight * 0.06
+        let buttonGap = screenWidth * 0.04
+        let buttonCornerRadius = screenWidth * 0.035
+        let settingsIconSize = screenWidth * 0.055
+        let fontSize = screenWidth * 0.042
+        let buttonFontSize = screenWidth * 0.038
+        let buttonIconSize = screenWidth * 0.04
+        
+        // Equal padding for top and bottom of content area (after safe area)
+        let verticalPadding = heroHeight * 0.06
+        // Spacing between elements
+        let iconToTextSpacing = heroHeight * 0.035
+        let textToButtonSpacing = heroHeight * 0.045
+        
+        return VStack(spacing: 0) {
+            // Spacer for safe area (status bar, battery, etc.)
+            Spacer()
+                .frame(height: safeAreaTop + verticalPadding)
+            
+            // App Icon - Custom logo from assets (large, 60% width)
+            Image("app-icon")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: iconSize, height: iconSize)
+                .shadow(color: .black.opacity(0.3), radius: screenWidth * 0.05, x: 0, y: screenHeight * 0.012).padding(.top, 48)
+            
+            Spacer()
+                .frame(height: iconToTextSpacing)
+            
+            // Info Text
+            Text("Create beautiful color palettes\nfrom your photos in seconds.")
+                .font(.system(size: fontSize, weight: .medium))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+                .lineSpacing(screenHeight * 0.005)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, horizontalPadding)
+            
+            Spacer()
+                .frame(height: textToButtonSpacing)
+            
+            // Action Buttons
+            HStack(spacing: buttonGap) {
+                // Take Photo Button
+                Button(action: {
+                    HapticManager.lightImpact()
+                    handleTakePhoto()
+                }) {
+                    HStack(spacing: screenWidth * 0.02) {
+                        Image(systemName: "camera.fill")
+                            .font(.system(size: buttonIconSize, weight: .semibold))
+                        Text("Take Photo")
+                            .font(.system(size: buttonFontSize, weight: .semibold))
+                    }
+                    .foregroundColor(Color(hex: "5C3D00"))
+                    .frame(width: buttonWidth, height: buttonHeight)
+                    .background(DesignColors.buttonGradient)
+                    .clipShape(RoundedRectangle(cornerRadius: buttonCornerRadius))
+                }
+                .buttonStyle(ScaleButtonStyle())
+                
+                // Choose Photo Button
+                PhotosPicker(
+                    selection: $selectedPhotoItem,
+                    matching: .images,
+                    photoLibrary: .shared()
+                ) {
+                    HStack(spacing: screenWidth * 0.02) {
+                        Image(systemName: "photo.fill")
+                            .font(.system(size: buttonIconSize, weight: .semibold))
+                        Text("Choose Photo")
+                            .font(.system(size: buttonFontSize, weight: .semibold))
+                    }
+                    .foregroundColor(Color(hex: "5C3D00"))
+                    .frame(width: buttonWidth, height: buttonHeight)
+                    .background(DesignColors.buttonGradient)
+                    .clipShape(RoundedRectangle(cornerRadius: buttonCornerRadius))
+                }
+                .buttonStyle(ScaleButtonStyle())
             }
             
+            // Bottom padding (equal to top)
+            Spacer()
+                .frame(height: verticalPadding)
+        }
+    }
+    
+    // MARK: - Palette Section
+    
+    private var paletteSection: some View {
+        Group {
+            if viewModel.hasPalettes {
+                palettesList
+            } else {
+                emptyStateView
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+    
+    private var emptyStateView: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "paintpalette")
+                .font(.system(size: 50))
+                .foregroundColor(.white.opacity(0.6))
+            
+            VStack(spacing: 8) {
+                Text("No Palettes Yet")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(.white)
+                
+                Text("Take or choose a photo to extract\nbeautiful color palettes")
+                    .font(.system(size: 14))
+                    .foregroundColor(.white.opacity(0.7))
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(40)
+    }
+    
+    private var palettesList: some View {
+        ScrollView(.vertical, showsIndicators: true) {
+            LazyVStack(spacing: 16) {
+                ForEach(viewModel.palettes) { palette in
+                    SwipeableDeleteCard(
+                        paletteId: palette.id,
+                        onDelete: {
+                            viewModel.deletePalette(id: palette.id)
+                        }
+                    ) {
+                        PaletteCardView(palette: palette) { hexColor in
+                            if viewModel.copyColor(hexColor) {
+                                appViewModel.showToast(message: "Copied \(hexColor)")
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .transition(.asymmetric(
+                        insertion: .opacity,
+                        removal: .move(edge: .leading).combined(with: .opacity)
+                    ))
+                }
+            }
+            .padding(.vertical, 16)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: viewModel.palettes.count)
+        }
+    }
+    
+    // MARK: - Overlays
+    
+    private var overlays: some View {
+        ZStack {
             // Toast overlay
             if appViewModel.showingToast {
                 VStack {
@@ -61,143 +310,12 @@ struct MainScreenView: View {
                 .transition(.scale.combined(with: .opacity))
             }
             
-            // Loading overlay for photo
+            // Loading overlay
             if isLoadingPhoto {
                 Color.black.opacity(0.4)
                     .ignoresSafeArea()
                 LoadingView(message: "Loading image...")
             }
-        }
-        .onAppear {
-            viewModel.refreshPalettes()
-            viewModel.checkPermissions()
-            // Reset PhotosPicker state when main screen appears
-            selectedPhotoItem = nil
-        }
-        // Handle photo selection
-        .onChange(of: selectedPhotoItem) { _, newItem in
-            guard let item = newItem else { return }
-            loadSelectedPhoto(from: item)
-        }
-    }
-    
-    // MARK: - Top Section
-    
-    private var topSection: some View {
-        VStack(spacing: 24) {
-            // Header with settings button
-            HStack {
-                Spacer()
-                
-                Button(action: {
-                    HapticManager.lightImpact()
-                    appViewModel.navigateToSettings()
-                }) {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 22))
-                        .foregroundColor(.primary)
-                        .frame(width: 44, height: 44)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            
-            // App icon
-            ZStack {
-                Circle()
-                    .fill(AppColors.gradient)
-                    .frame(width: 80, height: 80)
-                
-                Image(systemName: "paintpalette.fill")
-                    .font(.system(size: 34, weight: .medium))
-                    .foregroundColor(.white)
-            }
-            .shadow(color: AppColors.primaryRed.opacity(0.3), radius: 15, x: 0, y: 8)
-            
-            // Info text
-            VStack(spacing: 8) {
-                Text("Create Color Palettes")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(.primary)
-                
-                Text("Take or choose a photo to extract\n6 beautiful colors")
-                    .font(.system(size: 15))
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            
-            // Action buttons - PhotosPicker directly integrated
-            HStack(spacing: 16) {
-                SecondaryButton(title: "Take Photo", icon: "camera.fill") {
-                    handleTakePhoto()
-                }
-                
-                // PhotosPicker - same structure as Take Photo button
-                // Both buttons in same HStack for identical animation behavior
-                PhotosPicker(
-                    selection: $selectedPhotoItem,
-                    matching: .images,
-                    photoLibrary: .shared()
-                ) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "photo.fill")
-                            .font(.system(size: 18, weight: .semibold))
-                        
-                        Text("Choose Photo")
-                            .font(.system(size: 17, weight: .semibold))
-                    }
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(AppColors.gradient)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                }
-                .buttonStyle(ScaleButtonStyle())
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 16)
-        }
-        .background(Color(.systemBackground))
-    }
-    
-    // MARK: - Bottom Section
-    
-    private var bottomSection: some View {
-        Group {
-            if viewModel.hasPalettes {
-                palettesList
-            } else {
-                EmptyStateView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-    }
-    
-    private var palettesList: some View {
-        ScrollView(.vertical, showsIndicators: true) {
-            LazyVStack(spacing: 16) {
-                ForEach(viewModel.palettes) { palette in
-                    SwipeableDeleteCard(
-                        paletteId: palette.id,
-                        onDelete: {
-                            viewModel.deletePalette(id: palette.id)
-                        }
-                    ) {
-                        PaletteCardView(palette: palette) { hexColor in
-                            if viewModel.copyColor(hexColor) {
-                                appViewModel.showToast(message: "Copied \(hexColor)")
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .transition(.asymmetric(
-                        insertion: .opacity,
-                        removal: .move(edge: .leading).combined(with: .opacity)
-                    ))
-                }
-            }
-            .padding(.vertical, 16)
-            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: viewModel.palettes.count)
         }
     }
     
