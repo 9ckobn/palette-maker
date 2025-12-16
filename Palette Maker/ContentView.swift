@@ -17,7 +17,7 @@ struct ContentView: View {
             Group {
                 switch appViewModel.currentScreen {
                 case .splash:
-                    SplashScreenView()
+                    SplashScreenView(duration: appViewModel.splashDuration)
                         .transition(.opacity)
                     
                 case .onboarding:
@@ -46,7 +46,9 @@ struct ContentView: View {
                         .transition(.move(edge: .bottom))
                     
                 case .photoPicker:
-                    PhotoPickerModal()
+                    // Photo picker is now directly integrated into MainScreen
+                    // This case is kept for backward compatibility but redirects to main
+                    MainScreenView()
                         .transition(.move(edge: .bottom))
                     
                 case .result(let image):

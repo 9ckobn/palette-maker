@@ -1,10 +1,18 @@
 import SwiftUI
 
-/// Splash screen with app logo and loading animation
+/// Splash screen with app logo and progress bar animation
 struct SplashScreenView: View {
     @State private var isAnimating = false
     @State private var logoScale: CGFloat = 0.8
     @State private var logoOpacity: Double = 0
+    @State private var progress: CGFloat = 0
+    
+    // Loading duration passed from parent (synced with AppViewModel)
+    let duration: Double
+    
+    init(duration: Double = Double.random(in: 1...5)) {
+        self.duration = duration
+    }
     
     var body: some View {
         ZStack {
@@ -56,27 +64,54 @@ struct SplashScreenView: View {
                 }
                 .opacity(logoOpacity)
                 
-                // Loading indicator
-                ProgressView()
-                    .scaleEffect(1.0)
-                    .tint(AppColors.primaryOrange)
-                    .padding(.top, 40)
-                    .opacity(logoOpacity)
+                // Progress bar instead of spinner
+                VStack(spacing: 12) {
+                    // Progress bar container
+                    GeometryReader { geometry in
+                        ZStack(alignment: .leading) {
+                            // Background track
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(Color(.systemGray5))
+                                .frame(height: 12)
+                            
+                            // Animated progress fill with gradient
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(AppColors.gradient)
+                                .frame(width: geometry.size.width * progress, height: 12)
+                        }
+                    }
+                    .frame(height: 12)
+                    .frame(width: 200)
+                    
+                    // Percentage text
+                    Text("\(Int(progress * 100))%")
+                        .font(.system(size: 14, weight: .medium, design: .monospaced))
+                        .foregroundColor(.secondary)
+                }
+                .padding(.top, 40)
+                .opacity(logoOpacity)
             }
         }
         .onAppear {
+            // Animate logo appearance
             withAnimation(.easeOut(duration: 0.8)) {
                 logoScale = 1.0
                 logoOpacity = 1.0
             }
             
+            // Glow animation
             withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
                 isAnimating = true
+            }
+            
+            // Animate progress bar from 0 to 100%
+            withAnimation(.linear(duration: duration)) {
+                progress = 1.0
             }
         }
     }
 }
 
 #Preview {
-    SplashScreenView()
+    SplashScreenView(duration: 3.0)
 }

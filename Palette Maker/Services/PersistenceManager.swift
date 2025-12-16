@@ -105,6 +105,8 @@ final class PersistenceManager: ObservableObject {
             let encoder = JSONEncoder()
             let data = try encoder.encode(palettes)
             UserDefaults.standard.set(data, forKey: palettesKey)
+            // Force immediate save to disk
+            UserDefaults.standard.synchronize()
         } catch {
             print("Error saving palettes: \(error)")
         }

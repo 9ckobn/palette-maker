@@ -8,9 +8,13 @@ final class AppViewModel: ObservableObject {
     @Published var lastImageSource: ImageSourceType = .camera
     @Published var showingToast: Bool = false
     @Published var toastMessage: String = ""
+    @Published var showPhotoPicker: Bool = false // For direct photo picker presentation
     
     private let permissionManager: PermissionManager
     private let persistenceManager: PersistenceManager
+    
+    // Store splash duration for navigation timing
+    var splashDuration: Double = Double.random(in: 1...5)
     
     init(
         permissionManager: PermissionManager = .shared,
@@ -23,7 +27,9 @@ final class AppViewModel: ObservableObject {
     /// Determines the initial screen after splash
     func determineInitialScreen() {
         Task {
-            try? await Task.sleep(nanoseconds: 1_500_000_000) // 1.5 second splash
+            // Use the random splash duration
+            let nanoseconds = UInt64(splashDuration * 1_000_000_000)
+            try? await Task.sleep(nanoseconds: nanoseconds)
             
             await MainActor.run {
                 withAnimation(.easeInOut(duration: 0.5)) {

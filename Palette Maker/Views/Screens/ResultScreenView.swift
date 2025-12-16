@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Result screen showing extracted palette
+/// Result screen showing extracted palette with full-screen image background
 struct ResultScreenView: View {
     @EnvironmentObject var appViewModel: AppViewModel
     @StateObject private var viewModel: ResultViewModel
@@ -11,14 +11,35 @@ struct ResultScreenView: View {
     
     var body: some View {
         ZStack {
-            Color(.systemBackground)
+            // Full-screen image background
+            Image(uiImage: viewModel.image)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
                 .ignoresSafeArea()
             
+            // Gradient overlay for readability at bottom
+            VStack {
+                Spacer()
+                LinearGradient(
+                    colors: [
+                        Color.black.opacity(0),
+                        Color.black.opacity(0.3),
+                        Color.black.opacity(0.7),
+                        Color.black.opacity(0.85)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 350)
+            }
+            .ignoresSafeArea()
+            
+            // Content overlay
             VStack(spacing: 0) {
-                // Image display
-                imageSection
+                Spacer()
                 
-                // Palette section
+                // Palette section at bottom
                 paletteSection
                 
                 // Action buttons
@@ -27,7 +48,7 @@ struct ResultScreenView: View {
             
             // Loading overlay
             if viewModel.isExtracting {
-                Color.black.opacity(0.3)
+                Color.black.opacity(0.5)
                     .ignoresSafeArea()
                 
                 LoadingView(message: "Extracting colors...")
@@ -39,7 +60,7 @@ struct ResultScreenView: View {
                 VStack {
                     Spacer()
                     ToastView(message: appViewModel.toastMessage)
-                        .padding(.bottom, 120)
+                        .padding(.bottom, 180)
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .animation(.spring(response: 0.3), value: appViewModel.showingToast)
@@ -48,19 +69,6 @@ struct ResultScreenView: View {
         .task {
             await viewModel.extractColors()
         }
-    }
-    
-    // MARK: - Image Section
-    
-    private var imageSection: some View {
-        GeometryReader { geometry in
-            Image(uiImage: viewModel.image)
-                .resizable()
-                .aspectRatio(contentMode: .fill)
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .clipped()
-        }
-        .frame(maxHeight: .infinity)
     }
     
     // MARK: - Palette Section
@@ -73,28 +81,52 @@ struct ResultScreenView: View {
                         appViewModel.showToast(message: "Copied \(hexColor)")
                     }
                 }
+                .shadow(color: .black.opacity(0.3), radius: 10, x: 0, y: 5)
             } else if !viewModel.isExtracting {
                 // Placeholder while loading
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(.systemGray5))
+                    .fill(Color(.systemGray5).opacity(0.9))
                     .frame(height: 120)
                     .overlay(
                         ProgressView()
+                            .tint(.white)
                     )
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 16)
+        .padding(.bottom, 8)
     }
     
     // MARK: - Action Buttons
     
     private var actionButtons: some View {
         HStack(spacing: 16) {
-            SecondaryButton(title: "New Palette", icon: "arrow.clockwise") {
+            // New Palette button with blur background
+            Button(action: {
+                HapticManager.lightImpact()
                 appViewModel.openNewPalette()
+            }) {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 16, weight: .semibold))
+                    Text("New Palette")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(Color.white.opacity(0.2))
+                        .background(
+                            RoundedRectangle(cornerRadius: 14)
+                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                        )
+                )
             }
+            .buttonStyle(ScaleButtonStyle())
             
+            // Save Palette button
             GradientButton(title: "Save Palette", icon: "square.and.arrow.down") {
                 viewModel.savePalette()
                 appViewModel.navigateToMain()
@@ -104,7 +136,7 @@ struct ResultScreenView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 20)
-        .background(Color(.systemBackground))
+        .padding(.bottom, 20) // Extra padding for safe area
     }
 }
 

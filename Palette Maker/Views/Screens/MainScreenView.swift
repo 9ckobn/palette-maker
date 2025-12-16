@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// Main home screen with palette history
@@ -8,6 +9,8 @@ struct MainScreenView: View {
     
     @State private var showPermissionPopup = false
     @State private var pendingAction: ImageSourceType?
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var isLoadingPhoto = false
     
     var body: some View {
         ZStack {
@@ -57,10 +60,22 @@ struct MainScreenView: View {
                 )
                 .transition(.scale.combined(with: .opacity))
             }
+            
+            // Loading overlay for photo
+            if isLoadingPhoto {
+                Color.black.opacity(0.4)
+                    .ignoresSafeArea()
+                LoadingView(message: "Loading image...")
+            }
         }
         .onAppear {
             viewModel.refreshPalettes()
             viewModel.checkPermissions()
+        }
+        // Handle photo selection
+        .onChange(of: selectedPhotoItem) { _, newItem in
+            guard let item = newItem else { return }
+            loadSelectedPhoto(from: item)
         }
     }
     
@@ -109,15 +124,32 @@ struct MainScreenView: View {
                     .multilineTextAlignment(.center)
             }
             
-            // Action buttons
+            // Action buttons - PhotosPicker directly integrated
             HStack(spacing: 16) {
                 SecondaryButton(title: "Take Photo", icon: "camera.fill") {
                     handleTakePhoto()
                 }
                 
-                GradientButton(title: "Choose Photo", icon: "photo.fill") {
-                    handleChoosePhoto()
+                // Direct PhotosPicker - opens immediately without intermediate screen
+                PhotosPicker(
+                    selection: $selectedPhotoItem,
+                    matching: .images,
+                    photoLibrary: .shared()
+                ) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "photo.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                        
+                        Text("Choose Photo")
+                            .font(.system(size: 17, weight: .semibold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 56)
+                    .background(AppColors.gradient)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
+                .buttonStyle(ScaleButtonStyle())
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 16)
@@ -139,10 +171,10 @@ struct MainScreenView: View {
     }
     
     private var palettesList: some View {
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: true) {
             LazyVStack(spacing: 16) {
                 ForEach(viewModel.palettes) { palette in
-                    SwipeToDeleteContainer(
+                    SwipeToDeleteCard(
                         onDelete: {
                             withAnimation(.spring(response: 0.3)) {
                                 viewModel.deletePalette(palette)
@@ -156,13 +188,42 @@ struct MainScreenView: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .transition(.asymmetric(
-                        insertion: .scale.combined(with: .opacity),
-                        removal: .scale.combined(with: .opacity)
-                    ))
                 }
             }
             .padding(.vertical, 16)
+        }
+    }
+    
+    // MARK: - Photo Loading
+    
+    private func loadSelectedPhoto(from item: PhotosPickerItem) {
+        isLoadingPhoto = true
+        appViewModel.lastImageSource = .photoLibrary
+        
+        Task {
+            do {
+                if let data = try await item.loadTransferable(type: Data.self),
+                   let image = UIImage(data: data) {
+                    await MainActor.run {
+                        isLoadingPhoto = false
+                        selectedPhotoItem = nil
+                        appViewModel.navigateToResult(image: image)
+                    }
+                } else {
+                    await MainActor.run {
+                        isLoadingPhoto = false
+                        selectedPhotoItem = nil
+                        HapticManager.error()
+                    }
+                }
+            } catch {
+                print("Error loading image: \(error)")
+                await MainActor.run {
+                    isLoadingPhoto = false
+                    selectedPhotoItem = nil
+                    HapticManager.error()
+                }
+            }
         }
     }
     
@@ -206,20 +267,6 @@ struct MainScreenView: View {
         }
     }
     
-    private func handleChoosePhoto() {
-        if permissionManager.hasPhotoLibraryPermission {
-            appViewModel.navigateToPhotoPicker()
-        } else if permissionManager.photoLibraryStatus == .notDetermined {
-            pendingAction = .photoLibrary
-            withAnimation {
-                showPermissionPopup = true
-            }
-        } else {
-            // Permission denied - open settings
-            permissionManager.openAppSettings()
-        }
-    }
-    
     private func requestPermission() {
         Task {
             var granted = false
@@ -244,7 +291,8 @@ struct MainScreenView: View {
                     case .camera:
                         appViewModel.navigateToCamera()
                     case .photoLibrary:
-                        appViewModel.navigateToPhotoPicker()
+                        // Photo picker is now directly on main screen
+                        break
                     case .none:
                         break
                     }
@@ -256,15 +304,17 @@ struct MainScreenView: View {
     }
 }
 
-// MARK: - Swipe to Delete Container
-struct SwipeToDeleteContainer<Content: View>: View {
+// MARK: - Improved Swipe to Delete Card
+/// Proper swipe-left-to-delete with red background and smooth animations
+struct SwipeToDeleteCard<Content: View>: View {
     let onDelete: () -> Void
     let content: Content
     
     @State private var offset: CGFloat = 0
-    @State private var showingDelete = false
+    @State private var isSwiping = false
     
-    private let deleteThreshold: CGFloat = -80
+    // Delete threshold: 50% of card width triggers deletion
+    private let deleteThresholdRatio: CGFloat = 0.5
     private let deleteButtonWidth: CGFloat = 80
     
     init(onDelete: @escaping () -> Void, @ViewBuilder content: () -> Content) {
@@ -273,61 +323,92 @@ struct SwipeToDeleteContainer<Content: View>: View {
     }
     
     var body: some View {
-        ZStack(alignment: .trailing) {
-            // Delete background
-            HStack {
-                Spacer()
-                
-                Button(action: {
-                    HapticManager.mediumImpact()
-                    withAnimation(.spring(response: 0.3)) {
-                        onDelete()
-                    }
-                }) {
-                    Image(systemName: "trash.fill")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: deleteButtonWidth, height: .infinity)
-                }
-                .frame(width: deleteButtonWidth)
-                .background(Color.red)
-            }
-            .opacity(showingDelete ? 1 : 0)
+        GeometryReader { geometry in
+            let cardWidth = geometry.size.width
+            let deleteThreshold = -cardWidth * deleteThresholdRatio
             
-            // Main content
-            content
-                .offset(x: offset)
-                .gesture(
-                    DragGesture()
-                        .onChanged { value in
-                            let translation = value.translation.width
-                            if translation < 0 {
-                                offset = translation
-                                showingDelete = translation < deleteThreshold / 2
-                            }
+            ZStack(alignment: .trailing) {
+                // Red delete background - matches card height exactly
+                HStack(spacing: 0) {
+                    Spacer()
+                    
+                    // Delete button area
+                    ZStack {
+                        Color.red
+                        
+                        VStack(spacing: 4) {
+                            Image(systemName: "trash.fill")
+                                .font(.system(size: 22, weight: .semibold))
+                                .foregroundColor(.white)
+                            
+                            Text("Delete")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.white)
                         }
-                        .onEnded { value in
-                            withAnimation(.spring(response: 0.3)) {
-                                if offset < deleteThreshold {
-                                    offset = -deleteButtonWidth
-                                    showingDelete = true
-                                } else {
-                                    offset = 0
-                                    showingDelete = false
+                    }
+                    .frame(width: max(-offset, 0))
+                }
+                .frame(maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                
+                // Main content card
+                content
+                    .offset(x: offset)
+                    .gesture(
+                        DragGesture(minimumDistance: 20)
+                            .onChanged { value in
+                                let translation = value.translation.width
+                                // Only allow swiping left (negative direction)
+                                if translation < 0 {
+                                    // Add resistance as user swipes further
+                                    let resistance: CGFloat = 0.7
+                                    offset = translation * resistance
+                                    isSwiping = true
+                                } else if offset < 0 {
+                                    // Allow swiping back to close
+                                    offset = min(0, offset + translation)
                                 }
                             }
-                        }
-                )
-                .onTapGesture {
-                    if showingDelete {
-                        withAnimation(.spring(response: 0.3)) {
-                            offset = 0
-                            showingDelete = false
-                        }
-                    }
-                }
+                            .onEnded { value in
+                                let velocity = value.predictedEndTranslation.width
+                                
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                                    // Check if swipe exceeds threshold or has high velocity
+                                    if offset < deleteThreshold || velocity < -500 {
+                                        // Trigger delete animation - card flies off to left
+                                        offset = -cardWidth
+                                        
+                                        // Haptic feedback and delete after animation
+                                        HapticManager.mediumImpact()
+                                        
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                                            onDelete()
+                                        }
+                                    } else if offset < -deleteButtonWidth / 2 {
+                                        // Show delete button
+                                        offset = -deleteButtonWidth
+                                    } else {
+                                        // Reset to original position
+                                        offset = 0
+                                    }
+                                }
+                                isSwiping = false
+                            }
+                    )
+                    .simultaneousGesture(
+                        TapGesture()
+                            .onEnded {
+                                // Close delete button if visible
+                                if offset < 0 {
+                                    withAnimation(.spring(response: 0.3)) {
+                                        offset = 0
+                                    }
+                                }
+                            }
+                    )
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .frame(height: 220) // Fixed height for palette cards
     }
 }
 
