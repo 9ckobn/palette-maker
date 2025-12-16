@@ -105,12 +105,18 @@ struct MainScreenView: View {
         }
         .ignoresSafeArea(edges: .top)
         .onAppear {
+            print("[MainScreenView] View appeared, resetting state")
             viewModel.refreshPalettes()
             viewModel.checkPermissions()
             selectedPhotoItem = nil
+            isLoadingPhoto = false
         }
         .onChange(of: selectedPhotoItem) { _, newItem in
-            guard let item = newItem else { return }
+            guard let item = newItem else {
+                print("[MainScreenView] Photo picker dismissed without selection")
+                return
+            }
+            print("[MainScreenView] Photo selected, starting load")
             loadSelectedPhoto(from: item)
         }
     }
@@ -322,32 +328,52 @@ struct MainScreenView: View {
     // MARK: - Photo Loading
     
     private func loadSelectedPhoto(from item: PhotosPickerItem) {
+        // Prevent duplicate loads
+        guard !isLoadingPhoto else {
+            print("[MainScreenView] Already loading photo, ignoring duplicate request")
+            return
+        }
+        
         isLoadingPhoto = true
         appViewModel.lastImageSource = .photoLibrary
+        print("[MainScreenView] Starting photo load from picker")
         
         Task {
-            do {
-                if let data = try await item.loadTransferable(type: Data.self),
-                   let image = UIImage(data: data) {
-                    await MainActor.run {
-                        isLoadingPhoto = false
-                        selectedPhotoItem = nil
-                        appViewModel.navigateToResult(image: image)
-                    }
-                } else {
-                    await MainActor.run {
-                        isLoadingPhoto = false
-                        selectedPhotoItem = nil
-                        HapticManager.error()
-                    }
-                }
-            } catch {
-                print("Error loading image: \(error)")
-                await MainActor.run {
+            defer {
+                Task { @MainActor in
+                    // Always cleanup state when task completes
                     isLoadingPhoto = false
                     selectedPhotoItem = nil
-                    HapticManager.error()
                 }
+            }
+            
+            do {
+                print("[MainScreenView] Loading transferable data...")
+                guard let data = try await item.loadTransferable(type: Data.self) else {
+                    print("[MainScreenView] ERROR: Failed to load data from photo picker item")
+                    await MainActor.run { HapticManager.error() }
+                    return
+                }
+                
+                print("[MainScreenView] Data loaded, size: \(data.count) bytes")
+                guard let image = UIImage(data: data) else {
+                    print("[MainScreenView] ERROR: Failed to create UIImage from data")
+                    await MainActor.run { HapticManager.error() }
+                    return
+                }
+                
+                print("[MainScreenView] Image created successfully, size: \(image.size)")
+                
+                // Small delay to let PhotosPicker fully dismiss before navigation
+                try? await Task.sleep(nanoseconds: 150_000_000) // 0.15 seconds
+                
+                await MainActor.run {
+                    print("[MainScreenView] Navigating to result screen")
+                    appViewModel.navigateToResult(image: image)
+                }
+            } catch {
+                print("[MainScreenView] ERROR loading image: \(error)")
+                await MainActor.run { HapticManager.error() }
             }
         }
     }

@@ -38,14 +38,22 @@ struct CameraView: View {
             }
         }
         .onAppear {
+            // Reset captured image state when camera appears
+            cameraController.resetCapturedImage()
             cameraController.startSession()
+            print("[CameraView] Camera appeared, session starting")
         }
         .onDisappear {
             cameraController.stopSession()
+            print("[CameraView] Camera disappeared, session stopped")
         }
         .onChange(of: cameraController.capturedImage) { _, newImage in
             if let image = newImage {
-                appViewModel.navigateToResult(image: image)
+                print("[CameraView] Photo captured, navigating to result")
+                // Small delay to ensure camera UI updates complete
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    appViewModel.navigateToResult(image: image)
+                }
             }
         }
     }
@@ -235,6 +243,11 @@ final class CameraController: NSObject, ObservableObject {
         flashMode = flashMode == .off ? .on : .off
     }
     
+    /// Resets captured image state for new capture
+    func resetCapturedImage() {
+        capturedImage = nil
+    }
+    
     func capturePhoto() {
         let settings = AVCapturePhotoSettings()
         
@@ -250,14 +263,21 @@ final class CameraController: NSObject, ObservableObject {
 extension CameraController: AVCapturePhotoCaptureDelegate {
     nonisolated func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         if let error = error {
-            print("Error capturing photo: \(error)")
+            print("[CameraController] Error capturing photo: \(error)")
             return
         }
         
-        guard let imageData = photo.fileDataRepresentation(),
-              let image = UIImage(data: imageData) else {
+        guard let imageData = photo.fileDataRepresentation() else {
+            print("[CameraController] Failed to get photo data representation")
             return
         }
+        
+        guard let image = UIImage(data: imageData) else {
+            print("[CameraController] Failed to create UIImage from data")
+            return
+        }
+        
+        print("[CameraController] Photo captured successfully, size: \(image.size)")
         
         Task { @MainActor in
             self.capturedImage = image

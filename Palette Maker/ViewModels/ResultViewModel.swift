@@ -22,14 +22,24 @@ final class ResultViewModel: ObservableObject {
         self.image = image
         self.colorExtractionService = colorExtractionService
         self.persistenceManager = persistenceManager
+        print("[ResultViewModel] Initialized with image size: \(image.size)")
     }
     
     /// Extracts colors from the image
     func extractColors() async {
+        // Prevent duplicate extraction
+        guard !isExtracting && extractedColors.isEmpty else {
+            print("[ResultViewModel] Skipping extraction - already extracting or colors exist")
+            return
+        }
+        
+        print("[ResultViewModel] Starting color extraction")
         isExtracting = true
         errorMessage = nil
         
         let colors = await colorExtractionService.extractColors(from: image)
+        
+        print("[ResultViewModel] Extraction complete, got \(colors.count) colors: \(colors)")
         
         await MainActor.run {
             extractedColors = colors

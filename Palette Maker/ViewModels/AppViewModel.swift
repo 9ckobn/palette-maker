@@ -62,6 +62,7 @@ final class AppViewModel: ObservableObject {
     
     /// Navigates to camera screen
     func navigateToCamera() {
+        print("[AppViewModel] Navigating to camera")
         lastImageSource = .camera
         withAnimation(.easeInOut(duration: 0.3)) {
             currentScreen = .camera
@@ -70,6 +71,7 @@ final class AppViewModel: ObservableObject {
     
     /// Navigates to photo picker
     func navigateToPhotoPicker() {
+        print("[AppViewModel] Navigating to photo picker")
         lastImageSource = .photoLibrary
         withAnimation(.easeInOut(duration: 0.3)) {
             currentScreen = .photoPicker
@@ -78,6 +80,7 @@ final class AppViewModel: ObservableObject {
     
     /// Navigates to result screen with captured/selected image
     func navigateToResult(image: UIImage) {
+        print("[AppViewModel] Navigating to result screen with image size: \(image.size)")
         withAnimation(.easeInOut(duration: 0.3)) {
             currentScreen = .result(image: image)
         }
@@ -85,6 +88,7 @@ final class AppViewModel: ObservableObject {
     
     /// Navigates to settings screen
     func navigateToSettings() {
+        print("[AppViewModel] Navigating to settings")
         withAnimation(.easeInOut(duration: 0.3)) {
             currentScreen = .settings
         }
@@ -92,6 +96,7 @@ final class AppViewModel: ObservableObject {
     
     /// Navigates back to main screen
     func navigateBack() {
+        print("[AppViewModel] Navigating back to main")
         withAnimation(.easeInOut(duration: 0.3)) {
             currentScreen = .main
         }
