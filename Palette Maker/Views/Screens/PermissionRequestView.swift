@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Permission request screen
 struct PermissionRequestView: View {
     @EnvironmentObject var appViewModel: AppViewModel
     @EnvironmentObject var permissionManager: PermissionManager
@@ -148,7 +147,6 @@ struct PermissionRequestView: View {
     }
 }
 
-/// Permission status indicator row
 struct PermissionStatusRow: View {
     let icon: String
     let title: String

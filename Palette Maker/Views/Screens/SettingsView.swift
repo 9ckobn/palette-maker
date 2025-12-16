@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Settings screen
 struct SettingsView: View {
     @EnvironmentObject var appViewModel: AppViewModel
     @Environment(\.dismiss) private var dismiss

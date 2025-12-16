@@ -1,7 +1,6 @@
 import SwiftUI
 import PhotosUI
 
-/// Photo picker wrapper for selecting images from library
 struct PhotoPickerView: View {
     @EnvironmentObject var appViewModel: AppViewModel
     @State private var selectedItem: PhotosPickerItem?
@@ -104,7 +103,6 @@ struct PhotoPickerView: View {
     }
 }
 
-/// Alternative modal photo picker presentation
 struct PhotoPickerModal: View {
     @EnvironmentObject var appViewModel: AppViewModel
     @State private var showPicker = true

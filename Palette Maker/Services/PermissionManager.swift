@@ -3,7 +3,6 @@ import Combine
 import Photos
 import SwiftUI
 
-/// Manages camera and photo library permissions
 @MainActor
 final class PermissionManager: ObservableObject {
     static let shared = PermissionManager()
@@ -11,17 +10,14 @@ final class PermissionManager: ObservableObject {
     @Published private(set) var cameraStatus: AppPermissionStatus = .notDetermined
     @Published private(set) var photoLibraryStatus: AppPermissionStatus = .notDetermined
     
-    /// Returns true if at least one permission is granted
     var hasAnyPermission: Bool {
         cameraStatus.isGranted || photoLibraryStatus.isGranted
     }
     
-    /// Returns true if camera permission is granted
     var hasCameraPermission: Bool {
         cameraStatus.isGranted
     }
     
-    /// Returns true if photo library permission is granted
     var hasPhotoLibraryPermission: Bool {
         photoLibraryStatus.isGranted
     }
@@ -30,7 +26,6 @@ final class PermissionManager: ObservableObject {
         checkCurrentPermissions()
     }
     
-    /// Checks and updates current permission statuses
     func checkCurrentPermissions() {
         updateCameraStatus()
         updatePhotoLibraryStatus()
@@ -76,8 +71,6 @@ final class PermissionManager: ObservableObject {
         }
     }
     
-    /// Requests camera permission
-    /// - Returns: True if permission was granted
     func requestCameraPermission() async -> Bool {
         let status = AVCaptureDevice.authorizationStatus(for: .video)
         
@@ -95,8 +88,6 @@ final class PermissionManager: ObservableObject {
         }
     }
     
-    /// Requests photo library permission
-    /// - Returns: True if permission was granted
     func requestPhotoLibraryPermission() async -> Bool {
         let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         
@@ -114,15 +105,12 @@ final class PermissionManager: ObservableObject {
         }
     }
     
-    /// Requests both camera and photo library permissions sequentially
-    /// - Returns: True if at least one permission was granted
     func requestAllPermissions() async -> Bool {
         _ = await requestCameraPermission()
         _ = await requestPhotoLibraryPermission()
         return hasAnyPermission
     }
     
-    /// Opens the app's settings page in the Settings app
     func openAppSettings() {
         guard let settingsURL = URL(string: UIApplication.openSettingsURLString) else { return }
         

@@ -1,13 +1,5 @@
-//
-//  ContentView.swift
-//  Palette Maker
-//
-//  Created by Anton on 16.12.2025.
-//
-
 import SwiftUI
 
-/// Root content view with navigation
 struct ContentView: View {
     @StateObject private var appViewModel = AppViewModel()
     @StateObject private var permissionManager = PermissionManager.shared
@@ -46,8 +38,6 @@ struct ContentView: View {
                         .transition(.move(edge: .bottom))
                     
                 case .photoPicker:
-                    // Photo picker is now directly integrated into MainScreen
-                    // This case is kept for backward compatibility but redirects to main
                     MainScreenView()
                         .transition(.move(edge: .bottom))
                     

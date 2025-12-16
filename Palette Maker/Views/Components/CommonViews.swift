@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Toast notification view
 struct ToastView: View {
     let message: String
     
@@ -18,7 +17,6 @@ struct ToastView: View {
     }
 }
 
-/// Loading overlay view
 struct LoadingView: View {
     let message: String?
     
@@ -47,7 +45,6 @@ struct LoadingView: View {
     }
 }
 
-/// Empty state view for palettes list
 struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: 20) {
@@ -70,7 +67,6 @@ struct EmptyStateView: View {
     }
 }
 
-/// Permission explanation popup
 struct PermissionPopupView: View {
     let title: String
     let message: String
@@ -126,7 +122,6 @@ struct PermissionPopupView: View {
     }
 }
 
-/// Settings row item
 struct SettingsRowView: View {
     let icon: String
     let iconColor: Color

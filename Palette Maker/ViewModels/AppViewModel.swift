@@ -1,19 +1,17 @@
 import Combine
 import SwiftUI
 
-/// Main app navigation coordinator
 @MainActor
 final class AppViewModel: ObservableObject {
     @Published var currentScreen: AppScreen = .splash
     @Published var lastImageSource: ImageSourceType = .camera
     @Published var showingToast: Bool = false
     @Published var toastMessage: String = ""
-    @Published var showPhotoPicker: Bool = false // For direct photo picker presentation
+    @Published var showPhotoPicker: Bool = false
     
     private let permissionManager: PermissionManager
     private let persistenceManager: PersistenceManager
     
-    // Store splash duration for navigation timing
     var splashDuration: Double = Double.random(in: 1...5)
     
     init(
@@ -24,7 +22,6 @@ final class AppViewModel: ObservableObject {
         self.persistenceManager = persistenceManager
     }
     
-    /// Determines the initial screen after splash
     func determineInitialScreen() {
         Task {
             // Use the random splash duration
@@ -45,7 +42,6 @@ final class AppViewModel: ObservableObject {
         }
     }
     
-    /// Called when user completes onboarding
     func completeOnboarding() {
         persistenceManager.completeOnboarding()
         withAnimation(.easeInOut(duration: 0.3)) {
@@ -53,14 +49,12 @@ final class AppViewModel: ObservableObject {
         }
     }
     
-    /// Navigates to main screen
     func navigateToMain() {
         withAnimation(.easeInOut(duration: 0.3)) {
             currentScreen = .main
         }
     }
     
-    /// Navigates to camera screen
     func navigateToCamera() {
         print("[AppViewModel] Navigating to camera")
         lastImageSource = .camera
@@ -69,7 +63,6 @@ final class AppViewModel: ObservableObject {
         }
     }
     
-    /// Navigates to photo picker
     func navigateToPhotoPicker() {
         print("[AppViewModel] Navigating to photo picker")
         lastImageSource = .photoLibrary
@@ -78,7 +71,6 @@ final class AppViewModel: ObservableObject {
         }
     }
     
-    /// Navigates to result screen with captured/selected image
     func navigateToResult(image: UIImage) {
         print("[AppViewModel] Navigating to result screen with image size: \(image.size)")
         withAnimation(.easeInOut(duration: 0.3)) {
@@ -86,7 +78,6 @@ final class AppViewModel: ObservableObject {
         }
     }
     
-    /// Navigates to settings screen
     func navigateToSettings() {
         print("[AppViewModel] Navigating to settings")
         withAnimation(.easeInOut(duration: 0.3)) {
@@ -94,7 +85,6 @@ final class AppViewModel: ObservableObject {
         }
     }
     
-    /// Navigates back to main screen
     func navigateBack() {
         print("[AppViewModel] Navigating back to main")
         withAnimation(.easeInOut(duration: 0.3)) {
@@ -102,7 +92,6 @@ final class AppViewModel: ObservableObject {
         }
     }
     
-    /// Opens new palette creation using last used method
     func openNewPalette() {
         switch lastImageSource {
         case .camera:
@@ -120,7 +109,6 @@ final class AppViewModel: ObservableObject {
         }
     }
     
-    /// Shows a toast message
     func showToast(message: String) {
         toastMessage = message
         withAnimation(.spring(response: 0.3)) {

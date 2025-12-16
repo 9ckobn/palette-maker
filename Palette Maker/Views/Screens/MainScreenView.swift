@@ -1,23 +1,19 @@
 import PhotosUI
 import SwiftUI
 
-// MARK: - Design Colors
 private struct DesignColors {
-    // Hero gradient: top #870207 to bottom #D98600
     static let heroGradient = LinearGradient(
         colors: [Color(hex: "870207"), Color(hex: "D98600")],
         startPoint: .top,
         endPoint: .bottom
     )
     
-    // Button gradient: top #FFE031 to bottom #FE9B5D
     static let buttonGradient = LinearGradient(
         colors: [Color(hex: "FFE031"), Color(hex: "FE9B5D")],
         startPoint: .top,
         endPoint: .bottom
     )
     
-    // Radial gradient for bottom section
     static func paletteBackgroundGradient(size: CGSize) -> RadialGradient {
         RadialGradient(
             colors: [Color(hex: "8C000D"), Color(hex: "160002")],
@@ -28,7 +24,6 @@ private struct DesignColors {
     }
 }
 
-/// Main home screen with palette history
 struct MainScreenView: View {
     @EnvironmentObject var appViewModel: AppViewModel
     @EnvironmentObject var permissionManager: PermissionManager
@@ -45,18 +40,14 @@ struct MainScreenView: View {
             let screenHeight = geometry.size.height
             let safeAreaTop = geometry.safeAreaInsets.top
             
-            // Hero section takes 58% of screen height
             let heroHeight = screenHeight * 0.58
             let scrollHeight = screenHeight * 0.42
             
             ZStack {
-                // Full screen background
                 VStack(spacing: 0) {
-                    // Hero section gradient background
                     DesignColors.heroGradient
                         .frame(height: heroHeight + safeAreaTop)
                     
-                    // Palette section radial gradient background
                     DesignColors.paletteBackgroundGradient(size: CGSize(
                         width: screenWidth,
                         height: scrollHeight
@@ -64,9 +55,7 @@ struct MainScreenView: View {
                 }
                 .ignoresSafeArea()
                 
-                // Content
                 VStack(spacing: 0) {
-                    // Hero Section with safe area inset passed
                     heroSection(
                         screenWidth: screenWidth,
                         screenHeight: screenHeight,
@@ -75,12 +64,10 @@ struct MainScreenView: View {
                     )
                     .frame(height: heroHeight + safeAreaTop)
                     
-                    // Palette History Section
                     paletteSection
                         .frame(height: scrollHeight)
                 }
                 
-                // Settings button - INDEPENDENT overlay, doesn't affect layout
                 VStack {
                     HStack {
                         Spacer()
@@ -99,7 +86,6 @@ struct MainScreenView: View {
                     Spacer()
                 }
                 
-                // Overlays
                 overlays
             }
         }
@@ -121,10 +107,7 @@ struct MainScreenView: View {
         }
     }
     
-    // MARK: - Hero Section (All Percentage-Based with Safe Area)
-    
     private func heroSection(screenWidth: CGFloat, screenHeight: CGFloat, heroHeight: CGFloat, safeAreaTop: CGFloat) -> some View {
-        // Percentage-based measurements
         let horizontalPadding = screenWidth * 0.04
         let iconSize = screenWidth * 0.60 // 60% of screen width (large, prominent)
         let buttonWidth = screenWidth * 0.42
@@ -136,18 +119,14 @@ struct MainScreenView: View {
         let buttonFontSize = screenWidth * 0.038
         let buttonIconSize = screenWidth * 0.04
         
-        // Equal padding for top and bottom of content area (after safe area)
         let verticalPadding = heroHeight * 0.06
-        // Spacing between elements
         let iconToTextSpacing = heroHeight * 0.035
         let textToButtonSpacing = heroHeight * 0.045
         
         return VStack(spacing: 0) {
-            // Spacer for safe area (status bar, battery, etc.)
             Spacer()
                 .frame(height: safeAreaTop + verticalPadding)
             
-            // App Icon - Custom logo from assets (large, 60% width)
             Image("app-icon")
                 .resizable()
                 .aspectRatio(contentMode: .fit)
@@ -157,7 +136,6 @@ struct MainScreenView: View {
             Spacer()
                 .frame(height: iconToTextSpacing)
             
-            // Info Text
             Text("Create beautiful color palettes\nfrom your photos in seconds.")
                 .font(.system(size: fontSize, weight: .medium))
                 .foregroundColor(.white)
@@ -169,9 +147,7 @@ struct MainScreenView: View {
             Spacer()
                 .frame(height: textToButtonSpacing)
             
-            // Action Buttons
             HStack(spacing: buttonGap) {
-                // Take Photo Button
                 Button(action: {
                     HapticManager.lightImpact()
                     handleTakePhoto()
@@ -189,7 +165,6 @@ struct MainScreenView: View {
                 }
                 .buttonStyle(ScaleButtonStyle())
                 
-                // Choose Photo Button
                 PhotosPicker(
                     selection: $selectedPhotoItem,
                     matching: .images,
@@ -209,13 +184,10 @@ struct MainScreenView: View {
                 .buttonStyle(ScaleButtonStyle())
             }
             
-            // Bottom padding (equal to top)
             Spacer()
                 .frame(height: verticalPadding)
         }
     }
-    
-    // MARK: - Palette Section
     
     private var paletteSection: some View {
         Group {
@@ -276,11 +248,8 @@ struct MainScreenView: View {
         }
     }
     
-    // MARK: - Overlays
-    
     private var overlays: some View {
         ZStack {
-            // Toast overlay
             if appViewModel.showingToast {
                 VStack {
                     Spacer()
@@ -291,7 +260,6 @@ struct MainScreenView: View {
                 .animation(.spring(response: 0.3), value: appViewModel.showingToast)
             }
             
-            // Permission popup overlay
             if showPermissionPopup {
                 Color.black.opacity(0.4)
                     .ignoresSafeArea()
@@ -316,7 +284,6 @@ struct MainScreenView: View {
                 .transition(.scale.combined(with: .opacity))
             }
             
-            // Loading overlay
             if isLoadingPhoto {
                 Color.black.opacity(0.4)
                     .ignoresSafeArea()
@@ -325,10 +292,7 @@ struct MainScreenView: View {
         }
     }
     
-    // MARK: - Photo Loading
-    
     private func loadSelectedPhoto(from item: PhotosPickerItem) {
-        // Prevent duplicate loads
         guard !isLoadingPhoto else {
             print("[MainScreenView] Already loading photo, ignoring duplicate request")
             return
@@ -341,7 +305,6 @@ struct MainScreenView: View {
         Task {
             defer {
                 Task { @MainActor in
-                    // Always cleanup state when task completes
                     isLoadingPhoto = false
                     selectedPhotoItem = nil
                 }
@@ -364,8 +327,7 @@ struct MainScreenView: View {
                 
                 print("[MainScreenView] Image created successfully, size: \(image.size)")
                 
-                // Small delay to let PhotosPicker fully dismiss before navigation
-                try? await Task.sleep(nanoseconds: 150_000_000) // 0.15 seconds
+                try? await Task.sleep(nanoseconds: 150_000_000)
                 
                 await MainActor.run {
                     print("[MainScreenView] Navigating to result screen")
@@ -377,8 +339,6 @@ struct MainScreenView: View {
             }
         }
     }
-    
-    // MARK: - Permission Popup Helpers
     
     private var permissionPopupTitle: String {
         switch pendingAction {
@@ -402,8 +362,6 @@ struct MainScreenView: View {
         }
     }
     
-    // MARK: - Actions
-    
     private func handleTakePhoto() {
         if permissionManager.hasCameraPermission {
             appViewModel.navigateToCamera()
@@ -413,7 +371,6 @@ struct MainScreenView: View {
                 showPermissionPopup = true
             }
         } else {
-            // Permission denied - open settings
             permissionManager.openAppSettings()
         }
     }
@@ -442,7 +399,6 @@ struct MainScreenView: View {
                     case .camera:
                         appViewModel.navigateToCamera()
                     case .photoLibrary:
-                        // Photo picker is now directly on main screen
                         break
                     case .none:
                         break
@@ -455,31 +411,21 @@ struct MainScreenView: View {
     }
 }
 
-// MARK: - Swipeable Delete Card (Rebuilt from Scratch)
-/// Clean, reliable swipe-to-delete implementation with proper state management
 struct SwipeableDeleteCard<Content: View>: View {
     let paletteId: UUID
     let onDelete: () -> Void
     let content: Content
     
-    // Swipe state - use GestureState for automatic reset
     @GestureState private var isDragging: Bool = false
     @State private var dragOffset: CGFloat = 0
     @State private var cardState: CardState = .idle
     @State private var hasStartedDrag: Bool = false
     
-    // Constants
     private let cardHeight: CGFloat = 220
     private let cornerRadius: CGFloat = 16
-    // Threshold for fast, deliberate swipe
     private let deleteThreshold: CGFloat = 180
-    // Minimum drag distance to consider it a swipe, not a tap
     private let minimumDragDistance: CGFloat = 25
     
-    // Dynamic right corner radius - smoothly interpolates from rounded to square
-    // Formula: rightCornerRadius = cornerRadius × (1 - swipeProgress)
-    // At 0% swipe: fully rounded (16pt)
-    // At 100% swipe (deleteThreshold): fully square (0pt)
     private var rightCornerRadius: CGFloat {
         let swipeProgress = min(1.0, abs(dragOffset) / deleteThreshold)
         return cornerRadius * (1.0 - swipeProgress)
@@ -499,42 +445,33 @@ struct SwipeableDeleteCard<Content: View>: View {
     
     var body: some View {
         ZStack(alignment: .trailing) {
-            // Delete background - only visible when swiping
             deleteBackground
             
-            // Card content with drag gesture
             cardContent
         }
         .frame(height: cardHeight)
         .clipped()
-        // Reset state when this view appears (important after sibling deletion)
         .onAppear {
             resetState()
         }
-        // Also reset when palette ID changes (card recycling)
         .id(paletteId)
     }
     
-    /// Completely reset the gesture state
     private func resetState() {
         dragOffset = 0
         cardState = .idle
         hasStartedDrag = false
     }
     
-    // MARK: - Delete Background
-    
     private var deleteBackground: some View {
         GeometryReader { geometry in
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
                 
-                // Red delete area - solid color, no fade effects
                 ZStack {
                     Rectangle()
                         .fill(Color.red)
                     
-                    // Trash icon - always fully visible, no scale/fade effects
                     VStack(spacing: 4) {
                         Image(systemName: "trash.fill")
                             .font(.system(size: 24, weight: .semibold))
@@ -549,7 +486,6 @@ struct SwipeableDeleteCard<Content: View>: View {
             }
             .frame(height: cardHeight)
         }
-        // Square left corners to seamlessly connect with card's square right edge
         .clipShape(
             UnevenRoundedRectangle(
                 topLeadingRadius: 0,
@@ -560,8 +496,6 @@ struct SwipeableDeleteCard<Content: View>: View {
         )
         .opacity(dragOffset < 0 ? 1 : 0)
     }
-    
-    // MARK: - Card Content
     
     private var cardContent: some View {
         content
@@ -575,12 +509,11 @@ struct SwipeableDeleteCard<Content: View>: View {
             )
             .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
             .offset(x: dragOffset)
-            .contentShape(Rectangle()) // Ensure entire card area is tappable
+            .contentShape(Rectangle())
             .gesture(swipeGesture)
             .simultaneousGesture(
                 TapGesture()
                     .onEnded {
-                        // Tap always returns card to idle state if not deleting
                         if cardState != .deleting && cardState != .idle {
                             withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
                                 resetState()
@@ -590,10 +523,8 @@ struct SwipeableDeleteCard<Content: View>: View {
             )
     }
     
-    // MARK: - Swipe Gesture
-    
     private var swipeGesture: some Gesture {
-        DragGesture(minimumDistance: 20, coordinateSpace: .local) // Increased from 10 to 20
+        DragGesture(minimumDistance: 20, coordinateSpace: .local)
             .updating($isDragging) { _, state, _ in
                 state = true
             }
@@ -602,18 +533,14 @@ struct SwipeableDeleteCard<Content: View>: View {
                 
                 let translation = value.translation.width
                 
-                // Mark that we've started a drag gesture
                 if abs(translation) > 5 {
                     hasStartedDrag = true
                 }
                 
-                // Only allow left swipe (negative translation)
                 if translation < 0 {
-                    // Apply light resistance for visual feedback
                     let resistedTranslation = applyResistance(translation)
                     dragOffset = resistedTranslation
                 } else if dragOffset < 0 {
-                    // Allow recovery toward zero
                     dragOffset = min(0, dragOffset + translation)
                 }
                 
@@ -623,35 +550,24 @@ struct SwipeableDeleteCard<Content: View>: View {
                 guard cardState != .deleting else { return }
                 
                 let velocity = value.predictedEndTranslation.width
-                // Use the actual drag distance, not the resisted offset
                 let actualDragDistance = abs(value.translation.width)
                 
-                // CRITICAL: Only trigger deletion with deliberate swipe
-                // Must have dragged at least minimumDragDistance AND pass threshold
                 let passedThreshold = actualDragDistance > deleteThreshold
                 let hasHighVelocity = velocity < -800 && actualDragDistance > minimumDragDistance
                 
                 if hasStartedDrag && (passedThreshold || hasHighVelocity) {
-                    // Trigger deletion - user made a clear, deliberate swipe
                     performDeletion()
                 } else {
-                    // ALWAYS snap back to idle - no partial state allowed
-                    // Card returns completely to original position
                     withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
                         resetState()
                     }
                 }
                 
-                // Reset drag tracking after gesture ends
                 hasStartedDrag = false
             }
     }
     
-    // MARK: - Helper Methods
-    
     private func applyResistance(_ translation: CGFloat) -> CGFloat {
-        // Light rubber-band effect for visual feedback
-        // Use 0.85 to keep visual close to actual drag for better threshold detection
         let resistance: CGFloat = 0.85
         return translation * resistance
     }
@@ -662,24 +578,18 @@ struct SwipeableDeleteCard<Content: View>: View {
     }
     
     private func performDeletion() {
-        // Prevent multiple deletion triggers
         guard cardState != .deleting else { return }
         
         cardState = .deleting
         hasStartedDrag = false
         
-        // Smooth deletion animation - card slides completely off screen
-        // Only position changes, no opacity or scale effects
         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-            dragOffset = -UIScreen.main.bounds.width - 50 // Extra offset to ensure full exit
+            dragOffset = -UIScreen.main.bounds.width - 50
         }
         
-        // Wait for card to fully exit screen, then remove and animate remaining cards up
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             HapticManager.success()
             
-            // Execute deletion - remaining cards will smoothly slide up
-            // Animation handled by LazyVStack's .animation modifier
             self.onDelete()
         }
     }

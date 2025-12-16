@@ -1,13 +1,11 @@
 import Foundation
 import SwiftUI
 
-// MARK: - Palette Model
-/// Represents a color palette extracted from an image
 struct Palette: Identifiable, Codable, Equatable {
     let id: UUID
-    let colors: [String] // Array of 6 hex color strings
+    let colors: [String]
     let createdAt: Date
-    let thumbnailData: Data? // Optional compressed thumbnail
+    let thumbnailData: Data?
     
     init(id: UUID = UUID(), colors: [String], createdAt: Date = Date(), thumbnailData: Data? = nil) {
         self.id = id
@@ -16,7 +14,6 @@ struct Palette: Identifiable, Codable, Equatable {
         self.thumbnailData = thumbnailData
     }
     
-    /// Converts hex string to SwiftUI Color
     static func color(from hex: String) -> Color {
         let cleanHex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
         var int: UInt64 = 0
@@ -24,12 +21,12 @@ struct Palette: Identifiable, Codable, Equatable {
         
         let r, g, b: UInt64
         switch cleanHex.count {
-        case 3: // RGB (12-bit)
+        case 3:
             (r, g, b) = ((int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
-        case 6: // RGB (24-bit)
+        case 6:
             (r, g, b) = (int >> 16, int >> 8 & 0xFF, int & 0xFF)
         default:
-            (r, g, b) = (128, 128, 128) // Default gray
+            (r, g, b) = (128, 128, 128)
         }
         
         return Color(
@@ -40,7 +37,6 @@ struct Palette: Identifiable, Codable, Equatable {
     }
 }
 
-// MARK: - App Theme Colors
 enum AppColors {
     static let primaryRed = Color(hex: "870207")
     static let primaryOrange = Color(hex: "D98600")
@@ -62,7 +58,6 @@ enum AppColors {
     }
 }
 
-// MARK: - Color Extension for Hex
 extension Color {
     init(hex: String) {
         let cleanHex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
@@ -86,13 +81,14 @@ extension Color {
         )
     }
     
-    /// Converts Color to hex string
     func toHex() -> String {
-        guard let components = UIColor(self).cgColor.components else { return "000000" }
+        guard let components = UIColor(self).cgColor.components, components.count >= 3 else { 
+            return "000000" 
+        }
         
-        let r: CGFloat = components.count > 0 ? components[0] : 0
-        let g: CGFloat = components.count > 1 ? components[1] : 0
-        let b: CGFloat = components.count > 2 ? components[2] : 0
+        let r: CGFloat = components[0]
+        let g: CGFloat = components[1]
+        let b: CGFloat = components[2]
         
         return String(
             format: "#%02X%02X%02X",
@@ -103,13 +99,11 @@ extension Color {
     }
 }
 
-// MARK: - Image Source Type
 enum ImageSourceType {
     case camera
     case photoLibrary
 }
 
-// MARK: - Permission Status
 enum AppPermissionStatus {
     case notDetermined
     case authorized
@@ -121,7 +115,6 @@ enum AppPermissionStatus {
     }
 }
 
-// MARK: - App Navigation State
 enum AppScreen: Equatable {
     case splash
     case onboarding

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Result screen showing extracted palette with full-screen image background
 struct ResultScreenView: View {
     @EnvironmentObject var appViewModel: AppViewModel
     @StateObject private var viewModel: ResultViewModel

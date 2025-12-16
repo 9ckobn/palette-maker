@@ -2,7 +2,6 @@ import AVFoundation
 import Combine
 import SwiftUI
 
-/// Camera capture view using AVFoundation
 struct CameraView: View {
     @EnvironmentObject var appViewModel: AppViewModel
     @StateObject private var cameraController = CameraController()
@@ -14,22 +13,17 @@ struct CameraView: View {
             Color.black
                 .ignoresSafeArea()
             
-            // Camera preview
             CameraPreviewView(session: cameraController.captureSession)
                 .ignoresSafeArea()
             
-            // UI overlay
             VStack {
-                // Top bar
                 topBar
                 
                 Spacer()
                 
-                // Bottom controls
                 bottomControls
             }
             
-            // Flash overlay for capture feedback
             if isCapturing {
                 Color.white
                     .ignoresSafeArea()
@@ -38,7 +32,6 @@ struct CameraView: View {
             }
         }
         .onAppear {
-            // Reset captured image state when camera appears
             cameraController.resetCapturedImage()
             cameraController.startSession()
             print("[CameraView] Camera appeared, session starting")
@@ -50,7 +43,6 @@ struct CameraView: View {
         .onChange(of: cameraController.capturedImage) { _, newImage in
             if let image = newImage {
                 print("[CameraView] Photo captured, navigating to result")
-                // Small delay to ensure camera UI updates complete
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                     appViewModel.navigateToResult(image: image)
                 }
@@ -58,11 +50,8 @@ struct CameraView: View {
         }
     }
     
-    // MARK: - Top Bar
-    
     private var topBar: some View {
         HStack {
-            // Close button
             Button(action: {
                 HapticManager.lightImpact()
                 appViewModel.navigateBack()
@@ -76,7 +65,6 @@ struct CameraView: View {
             
             Spacer()
             
-            // Flash toggle
             Button(action: {
                 HapticManager.lightImpact()
                 cameraController.toggleFlash()
@@ -92,13 +80,10 @@ struct CameraView: View {
         .padding(.top, 8)
     }
     
-    // MARK: - Bottom Controls
-    
     private var bottomControls: some View {
         HStack {
             Spacer()
             
-            // Capture button
             Button(action: {
                 capturePhoto()
             }) {
@@ -125,14 +110,12 @@ struct CameraView: View {
         
         cameraController.capturePhoto()
         
-        // Reset flash effect
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             isCapturing = false
         }
     }
 }
 
-/// Camera preview layer wrapper
 struct CameraPreviewView: UIViewRepresentable {
     let session: AVCaptureSession
     
@@ -147,7 +130,6 @@ struct CameraPreviewView: UIViewRepresentable {
     }
 }
 
-/// UIView for camera preview layer
 final class CameraPreviewUIView: UIView {
     var session: AVCaptureSession? {
         didSet {
@@ -166,7 +148,6 @@ final class CameraPreviewUIView: UIView {
     }
 }
 
-/// Camera session controller
 @MainActor
 final class CameraController: NSObject, ObservableObject {
     @Published var capturedImage: UIImage?
@@ -186,7 +167,6 @@ final class CameraController: NSObject, ObservableObject {
         captureSession.beginConfiguration()
         captureSession.sessionPreset = .photo
         
-        // Add video input
         guard let videoDevice = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else {
             captureSession.commitConfiguration()
             return
@@ -206,7 +186,6 @@ final class CameraController: NSObject, ObservableObject {
             return
         }
         
-        // Add photo output
         if captureSession.canAddOutput(photoOutput) {
             captureSession.addOutput(photoOutput)
             photoOutput.isHighResolutionCaptureEnabled = true
@@ -243,7 +222,6 @@ final class CameraController: NSObject, ObservableObject {
         flashMode = flashMode == .off ? .on : .off
     }
     
-    /// Resets captured image state for new capture
     func resetCapturedImage() {
         capturedImage = nil
     }
@@ -259,7 +237,6 @@ final class CameraController: NSObject, ObservableObject {
     }
 }
 
-// MARK: - AVCapturePhotoCaptureDelegate
 extension CameraController: AVCapturePhotoCaptureDelegate {
     nonisolated func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         if let error = error {

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Gradient button with app theme colors
 struct GradientButton: View {
     let title: String
     let icon: String?
@@ -37,7 +36,6 @@ struct GradientButton: View {
     }
 }
 
-/// Secondary button style
 struct SecondaryButton: View {
     let title: String
     let icon: String?
@@ -76,7 +74,6 @@ struct SecondaryButton: View {
     }
 }
 
-/// Scale animation button style
 struct ScaleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -85,7 +82,6 @@ struct ScaleButtonStyle: ButtonStyle {
     }
 }
 
-/// Small copy button with icon for hex colors
 struct CopyButton: View {
     let onCopy: () -> Void
     
@@ -108,7 +104,6 @@ struct CopyButton: View {
     }
 }
 
-/// Link button for privacy/terms
 struct LinkButton: View {
     let title: String
     let action: () -> Void

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Onboarding screen shown on first app launch
-struct OnboardingView: View {
+struct OnboardingView: View{
     @EnvironmentObject var appViewModel: AppViewModel
     
     var body: some View {
@@ -97,7 +96,6 @@ struct OnboardingView: View {
     }
 }
 
-/// Feature row for onboarding
 struct FeatureRow: View {
     let icon: String
     let title: String

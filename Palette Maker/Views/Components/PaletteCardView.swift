@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Card displaying a saved palette with colors and hex codes
 struct PaletteCardView: View {
     let palette: Palette
     let onCopyColor: (String) -> Void
@@ -65,13 +64,11 @@ struct PaletteCardView: View {
     }
     
     private func formatHex(_ hex: String) -> String {
-        // Ensure hex starts with # and is uppercase
         let clean = hex.hasPrefix("#") ? hex : "#\(hex)"
         return clean.uppercased()
     }
 }
 
-/// Compact color palette display for result screen
 struct ColorPaletteView: View {
     let colors: [String]
     let onCopyColor: (String) -> Void
