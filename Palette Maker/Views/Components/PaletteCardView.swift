@@ -62,7 +62,6 @@ struct PaletteCardView: View {
         }
         .background(Color(.systemBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
     }
     
     private func formatHex(_ hex: String) -> String {

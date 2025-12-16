@@ -11,8 +11,6 @@ struct MainScreenView: View {
     @State private var pendingAction: ImageSourceType?
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var isLoadingPhoto = false
-    // Unique ID to force PhotosPicker recreation when returning from other screens
-    @State private var photoPickerID = UUID()
     
     var body: some View {
         ZStack {
@@ -74,9 +72,7 @@ struct MainScreenView: View {
             viewModel.refreshPalettes()
             viewModel.checkPermissions()
             // Reset PhotosPicker state when main screen appears
-            // This ensures photo selection works reliably after returning from camera
             selectedPhotoItem = nil
-            photoPickerID = UUID()
         }
         // Handle photo selection
         .onChange(of: selectedPhotoItem) { _, newItem in
@@ -136,7 +132,8 @@ struct MainScreenView: View {
                     handleTakePhoto()
                 }
                 
-                // Direct PhotosPicker - opens immediately without intermediate screen
+                // PhotosPicker - same structure as Take Photo button
+                // Both buttons in same HStack for identical animation behavior
                 PhotosPicker(
                     selection: $selectedPhotoItem,
                     matching: .images,
@@ -155,7 +152,6 @@ struct MainScreenView: View {
                     .background(AppColors.gradient)
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
-                .id(photoPickerID) // Force recreation when returning from other screens
                 .buttonStyle(ScaleButtonStyle())
             }
             .padding(.horizontal, 24)
@@ -194,9 +190,14 @@ struct MainScreenView: View {
                         }
                     }
                     .padding(.horizontal, 16)
+                    .transition(.asymmetric(
+                        insertion: .opacity,
+                        removal: .move(edge: .leading).combined(with: .opacity)
+                    ))
                 }
             }
             .padding(.vertical, 16)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: viewModel.palettes.count)
         }
     }
     
@@ -326,16 +327,23 @@ struct SwipeableDeleteCard<Content: View>: View {
     // Constants
     private let cardHeight: CGFloat = 220
     private let cornerRadius: CGFloat = 16
-    // Increased threshold - require deliberate swipe (80% of card width or 200pt minimum)
-    private let deleteThreshold: CGFloat = 200
-    private let revealedDeleteWidth: CGFloat = 80
+    // Threshold for fast, deliberate swipe
+    private let deleteThreshold: CGFloat = 180
     // Minimum drag distance to consider it a swipe, not a tap
-    private let minimumDragDistance: CGFloat = 30
+    private let minimumDragDistance: CGFloat = 25
+    
+    // Dynamic right corner radius - smoothly interpolates from rounded to square
+    // Formula: rightCornerRadius = cornerRadius × (1 - swipeProgress)
+    // At 0% swipe: fully rounded (16pt)
+    // At 100% swipe (deleteThreshold): fully square (0pt)
+    private var rightCornerRadius: CGFloat {
+        let swipeProgress = min(1.0, abs(dragOffset) / deleteThreshold)
+        return cornerRadius * (1.0 - swipeProgress)
+    }
     
     private enum CardState: Equatable {
         case idle
         case dragging
-        case deleteRevealed
         case deleting
     }
     
@@ -377,12 +385,12 @@ struct SwipeableDeleteCard<Content: View>: View {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
                 
-                // Red delete area
+                // Red delete area - solid color, no fade effects
                 ZStack {
                     Rectangle()
                         .fill(Color.red)
                     
-                    // Trash icon with fade-in effect
+                    // Trash icon - always fully visible, no scale/fade effects
                     VStack(spacing: 4) {
                         Image(systemName: "trash.fill")
                             .font(.system(size: 24, weight: .semibold))
@@ -392,13 +400,20 @@ struct SwipeableDeleteCard<Content: View>: View {
                             .font(.system(size: 12, weight: .medium))
                             .foregroundColor(.white)
                     }
-                    .opacity(deleteIconOpacity)
                 }
                 .frame(width: visibleDeleteWidth(in: geometry))
             }
             .frame(height: cardHeight)
         }
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        // Square left corners to seamlessly connect with card's square right edge
+        .clipShape(
+            UnevenRoundedRectangle(
+                topLeadingRadius: 0,
+                bottomLeadingRadius: 0,
+                bottomTrailingRadius: cornerRadius,
+                topTrailingRadius: cornerRadius
+            )
+        )
         .opacity(dragOffset < 0 ? 1 : 0)
     }
     
@@ -406,21 +421,27 @@ struct SwipeableDeleteCard<Content: View>: View {
     
     private var cardContent: some View {
         content
+            .clipShape(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: cornerRadius,
+                    bottomLeadingRadius: cornerRadius,
+                    bottomTrailingRadius: rightCornerRadius,
+                    topTrailingRadius: rightCornerRadius
+                )
+            )
+            .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
             .offset(x: dragOffset)
             .contentShape(Rectangle()) // Ensure entire card area is tappable
             .gesture(swipeGesture)
             .simultaneousGesture(
                 TapGesture()
                     .onEnded {
-                        // Only handle tap if we're in deleteRevealed state
-                        // AND we haven't been dragging
-                        if cardState == .deleteRevealed && !hasStartedDrag {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                                dragOffset = 0
-                                cardState = .idle
+                        // Tap always returns card to idle state if not deleting
+                        if cardState != .deleting && cardState != .idle {
+                            withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                                resetState()
                             }
                         }
-                        // In idle state, taps should do nothing (no deletion!)
                     }
             )
     }
@@ -442,21 +463,14 @@ struct SwipeableDeleteCard<Content: View>: View {
                     hasStartedDrag = true
                 }
                 
-                if cardState == .deleteRevealed {
-                    // Already showing delete button - adjust from that position
-                    let newOffset = -revealedDeleteWidth + translation
-                    dragOffset = min(0, newOffset)
-                } else {
-                    // Fresh swipe - only allow left swipe
-                    if translation < 0 {
-                        // Use raw translation for accurate threshold checking
-                        // Only apply light resistance for visual feedback
-                        let resistedTranslation = applyResistance(translation)
-                        dragOffset = resistedTranslation
-                    } else if dragOffset < 0 {
-                        // Allow recovery to zero
-                        dragOffset = min(0, translation + dragOffset)
-                    }
+                // Only allow left swipe (negative translation)
+                if translation < 0 {
+                    // Apply light resistance for visual feedback
+                    let resistedTranslation = applyResistance(translation)
+                    dragOffset = resistedTranslation
+                } else if dragOffset < 0 {
+                    // Allow recovery toward zero
+                    dragOffset = min(0, dragOffset + translation)
                 }
                 
                 cardState = .dragging
@@ -467,7 +481,6 @@ struct SwipeableDeleteCard<Content: View>: View {
                 let velocity = value.predictedEndTranslation.width
                 // Use the actual drag distance, not the resisted offset
                 let actualDragDistance = abs(value.translation.width)
-                let currentOffset = dragOffset
                 
                 // CRITICAL: Only trigger deletion with deliberate swipe
                 // Must have dragged at least minimumDragDistance AND pass threshold
@@ -477,17 +490,11 @@ struct SwipeableDeleteCard<Content: View>: View {
                 if hasStartedDrag && (passedThreshold || hasHighVelocity) {
                     // Trigger deletion - user made a clear, deliberate swipe
                     performDeletion()
-                } else if hasStartedDrag && currentOffset < -revealedDeleteWidth / 2 {
-                    // Reveal delete button (partial swipe)
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                        dragOffset = -revealedDeleteWidth
-                        cardState = .deleteRevealed
-                    }
                 } else {
-                    // Snap back to idle
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                        dragOffset = 0
-                        cardState = .idle
+                    // ALWAYS snap back to idle - no partial state allowed
+                    // Card returns completely to original position
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                        resetState()
                     }
                 }
                 
@@ -510,11 +517,6 @@ struct SwipeableDeleteCard<Content: View>: View {
         return max(0, min(width, geometry.size.width))
     }
     
-    private var deleteIconOpacity: Double {
-        let progress = min(1, -dragOffset / revealedDeleteWidth)
-        return Double(progress)
-    }
-    
     private func performDeletion() {
         // Prevent multiple deletion triggers
         guard cardState != .deleting else { return }
@@ -522,19 +524,19 @@ struct SwipeableDeleteCard<Content: View>: View {
         cardState = .deleting
         hasStartedDrag = false
         
-        // Animate card flying off to the left
-        withAnimation(.easeOut(duration: 0.25)) {
-            dragOffset = -UIScreen.main.bounds.width
+        // Smooth deletion animation - card slides completely off screen
+        // Only position changes, no opacity or scale effects
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            dragOffset = -UIScreen.main.bounds.width - 50 // Extra offset to ensure full exit
         }
         
-        // Haptic feedback and execute deletion
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+        // Wait for card to fully exit screen, then remove and animate remaining cards up
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             HapticManager.success()
             
-            // Execute deletion with animation for list update
-            withAnimation(.easeInOut(duration: 0.3)) {
-                self.onDelete()
-            }
+            // Execute deletion - remaining cards will smoothly slide up
+            // Animation handled by LazyVStack's .animation modifier
+            self.onDelete()
         }
     }
 }
