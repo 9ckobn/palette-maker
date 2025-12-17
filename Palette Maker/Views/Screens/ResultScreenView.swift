@@ -111,17 +111,11 @@ struct ResultScreenView: View {
                     Text("New Palette")
                         .font(.system(size: 16, weight: .semibold))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(Color(hex: "5C3D00"))
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(Color.white.opacity(0.2))
-                        .background(
-                            RoundedRectangle(cornerRadius: 14)
-                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
-                        )
-                )
+                .background(AppColors.buttonGradient)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
             }
             .buttonStyle(ScaleButtonStyle())
             

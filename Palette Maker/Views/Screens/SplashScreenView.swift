@@ -13,52 +13,33 @@ struct SplashScreenView: View {
     }
     
     var body: some View {
-        ZStack {
-            // Background gradient
-            LinearGradient(
-                colors: [
-                    AppColors.primaryRed.opacity(0.1),
-                    AppColors.primaryOrange.opacity(0.1)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
+        GeometryReader { geometry in
+            let iconSize = min(geometry.size.width * 0.65, geometry.size.height * 0.35)
+            
+            ZStack {
+                // Background gradient
+                AppColors.radialBackground(geometry: geometry)
+                    .ignoresSafeArea()
             
             VStack(spacing: 30) {
                 // App logo/icon
-                ZStack {
-                    // Outer glow
-                    Circle()
-                        .fill(AppColors.gradient)
-                        .frame(width: 140, height: 140)
-                        .blur(radius: isAnimating ? 30 : 20)
-                        .opacity(0.6)
-                    
-                    // Main icon container
-                    ZStack {
-                        Circle()
-                            .fill(AppColors.gradient)
-                            .frame(width: 120, height: 120)
-                        
-                        Image(systemName: "paintpalette.fill")
-                            .font(.system(size: 50, weight: .medium))
-                            .foregroundColor(.white)
-                    }
-                    .shadow(color: AppColors.primaryRed.opacity(0.3), radius: 20, x: 0, y: 10)
-                }
-                .scaleEffect(logoScale)
-                .opacity(logoOpacity)
+                Image("app-icon")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: iconSize, height: iconSize)
+                    .shadow(color: .black.opacity(0.3), radius: 20, x: 0, y: 10)
+                    .scaleEffect(logoScale)
+                    .opacity(logoOpacity)
                 
                 // App name
                 VStack(spacing: 8) {
                     Text("Palette Maker")
                         .font(.system(size: 32, weight: .bold, design: .rounded))
-                        .foregroundStyle(AppColors.gradient)
+                        .foregroundColor(.white)
                     
                     Text("Extract beautiful colors")
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.white.opacity(0.7))
                 }
                 .opacity(logoOpacity)
                 
@@ -69,12 +50,12 @@ struct SplashScreenView: View {
                         ZStack(alignment: .leading) {
                             // Background track
                             RoundedRectangle(cornerRadius: 6)
-                                .fill(Color(.systemGray5))
+                                .fill(Color.white.opacity(0.2))
                                 .frame(height: 12)
                             
                             // Animated progress fill with gradient
                             RoundedRectangle(cornerRadius: 6)
-                                .fill(AppColors.gradient)
+                                .fill(AppColors.buttonGradient)
                                 .frame(width: geometry.size.width * progress, height: 12)
                         }
                     }
@@ -83,6 +64,7 @@ struct SplashScreenView: View {
                 }
                 .padding(.top, 40)
                 .opacity(logoOpacity)
+            }
             }
         }
         .onAppear {

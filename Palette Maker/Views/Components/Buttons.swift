@@ -25,10 +25,10 @@ struct GradientButton: View {
                 Text(title)
                     .font(.system(size: 17, weight: .semibold))
             }
-            .foregroundColor(.white)
+            .foregroundColor(Color(hex: "5C3D00"))
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(AppColors.gradient)
+            .background(AppColors.buttonGradient)
             .clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(ScaleButtonStyle())

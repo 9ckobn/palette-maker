@@ -49,6 +49,23 @@ enum AppColors {
         )
     }
     
+    static var buttonGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color(hex: "FFE031"), Color(hex: "FE9B5D")],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+    
+    static func radialBackground(geometry: GeometryProxy) -> RadialGradient {
+        RadialGradient(
+            colors: [Color(hex: "8C000D"), Color(hex: "160002")],
+            center: UnitPoint(x: 0.5013, y: 0.8862),
+            startRadius: 0,
+            endRadius: geometry.size.height * 0.8862
+        )
+    }
+    
     static var verticalGradient: LinearGradient {
         LinearGradient(
             colors: [primaryRed, primaryOrange],

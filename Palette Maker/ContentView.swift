@@ -5,59 +5,34 @@ struct ContentView: View {
     @StateObject private var permissionManager = PermissionManager.shared
     
     var body: some View {
-        ZStack {
-            Group {
-                switch appViewModel.currentScreen {
-                case .splash:
-                    SplashScreenView(duration: appViewModel.splashDuration)
-                        .transition(.opacity)
-                    
-                case .onboarding:
-                    OnboardingView()
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .trailing),
-                            removal: .move(edge: .leading)
-                        ))
-                    
-                case .permissionRequest:
-                    PermissionRequestView()
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .trailing),
-                            removal: .move(edge: .leading)
-                        ))
-                    
-                case .main:
-                    MainScreenView()
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .trailing),
-                            removal: .opacity
-                        ))
-                    
-                case .camera:
-                    CameraView()
-                        .transition(.move(edge: .bottom))
-                    
-                case .photoPicker:
-                    MainScreenView()
-                        .transition(.move(edge: .bottom))
-                    
-                case .result(let image):
-                    ResultScreenView(image: image)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .trailing),
-                            removal: .move(edge: .leading)
-                        ))
-                    
-                case .settings:
-                    SettingsView()
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .trailing),
-                            removal: .move(edge: .trailing)
-                        ))
-                }
+        Group {
+            switch appViewModel.currentScreen {
+            case .splash:
+                SplashScreenView(duration: appViewModel.splashDuration)
+                
+            case .onboarding:
+                OnboardingView()
+                
+            case .permissionRequest:
+                PermissionRequestView()
+                
+            case .main:
+                MainScreenView()
+                
+            case .camera:
+                CameraView()
+                
+            case .photoPicker:
+                MainScreenView()
+                
+            case .result(let image):
+                ResultScreenView(image: image)
+                
+            case .settings:
+                SettingsView()
             }
-            .animation(.easeInOut(duration: 0.35), value: appViewModel.currentScreen)
         }
+        .transition(.identity)
         .environmentObject(appViewModel)
         .environmentObject(permissionManager)
         .onAppear {

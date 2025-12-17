@@ -7,9 +7,10 @@ struct PermissionRequestView: View {
     @State private var isRequesting = false
     
     var body: some View {
-        ZStack {
-            Color(.systemBackground)
-                .ignoresSafeArea()
+        GeometryReader { geometry in
+            ZStack {
+                AppColors.radialBackground(geometry: geometry)
+                    .ignoresSafeArea()
             
             VStack(spacing: 0) {
                 // Back button
@@ -22,7 +23,7 @@ struct PermissionRequestView: View {
                     }) {
                         Image(systemName: "arrow.left")
                             .font(.system(size: 20, weight: .medium))
-                            .foregroundColor(.primary)
+                            .foregroundColor(.white)
                             .frame(width: 44, height: 44)
                     }
                     
@@ -50,11 +51,11 @@ struct PermissionRequestView: View {
                     VStack(spacing: 16) {
                         Text("Allow Camera Access")
                             .font(.system(size: 28, weight: .bold))
-                            .foregroundColor(.primary)
+                            .foregroundColor(.white)
                         
                         Text("To extract colors from photos, we need access to your camera and photo library.\n\nYour photos stay on your device and are never uploaded.")
                             .font(.system(size: 16))
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.white.opacity(0.8))
                             .multilineTextAlignment(.center)
                             .lineSpacing(4)
                             .padding(.horizontal, 32)
@@ -94,11 +95,12 @@ struct PermissionRequestView: View {
                        permissionManager.photoLibraryStatus == .denied {
                         Text("You can change permissions in Settings")
                             .font(.system(size: 13))
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.white.opacity(0.6))
                     }
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 40)
+            }
             }
         }
         .onAppear {
@@ -161,7 +163,7 @@ struct PermissionStatusRow: View {
             
             Text(title)
                 .font(.system(size: 16, weight: .medium))
-                .foregroundColor(.primary)
+                .foregroundColor(.white)
             
             Spacer()
             
@@ -171,7 +173,7 @@ struct PermissionStatusRow: View {
         .padding(.horizontal, 16)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.systemGray6))
+                .fill(Color.white.opacity(0.1))
         )
     }
     

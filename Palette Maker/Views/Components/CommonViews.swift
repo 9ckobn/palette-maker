@@ -146,17 +146,17 @@ struct SettingsRowView: View {
                 
                 Text(title)
                     .font(.system(size: 17))
-                    .foregroundColor(.primary)
+                    .foregroundColor(.white)
                 
                 Spacer()
                 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.white.opacity(0.6))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
-            .background(Color(.systemBackground))
+            .background(Color.white.opacity(0.1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(ScaleButtonStyle())

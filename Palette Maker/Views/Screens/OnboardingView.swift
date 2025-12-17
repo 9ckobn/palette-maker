@@ -1,91 +1,125 @@
 import SwiftUI
 
-struct OnboardingView: View{
+struct OnboardingView: View {
     @EnvironmentObject var appViewModel: AppViewModel
     
     var body: some View {
-        ZStack {
-            // Background
-            Color(.systemBackground)
+        GeometryReader { geometry in
+            ZStack {
+                RadialGradient(
+                    colors: [Color(hex: "8C000D"), Color(hex: "160002")],
+                    center: UnitPoint(x: 0.5013, y: 0.8862),
+                    startRadius: 0,
+                    endRadius: geometry.size.height * 0.8862
+                )
                 .ignoresSafeArea()
-            
-            VStack(spacing: 0) {
-                Spacer()
                 
-                // Hero section
-                VStack(spacing: 32) {
-                    // App icon
-                    ZStack {
-                        Circle()
-                            .fill(AppColors.gradient)
-                            .frame(width: 120, height: 120)
-                        
-                        Image(systemName: "paintpalette.fill")
-                            .font(.system(size: 50, weight: .medium))
+                VStack(spacing: 0) {
+                    Spacer()
+                        .frame(height: max(geometry.safeAreaInsets.top, 20) + 60)
+                    
+                    Text("Welcome to\nPalette Maker")
+                        .font(.system(size: 36, weight: .bold))
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 40)
+                    
+                    Spacer()
+                        .frame(height: 48)
+                    
+                    Image("app-icon")
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: min(geometry.size.width * 0.65, 280))
+                        .shadow(color: .black.opacity(0.3), radius: 20, x: 0, y: 10)
+                    
+                    Spacer()
+                        .frame(height: 48)
+                    
+                    VStack(spacing: 12) {
+                        Text("📷 Take or upload a photo.")
+                            .font(.system(size: 17))
                             .foregroundColor(.white)
-                    }
-                    .shadow(color: AppColors.primaryRed.opacity(0.3), radius: 20, x: 0, y: 10)
-                    
-                    // Welcome text
-                    VStack(spacing: 16) {
-                        Text("Welcome to\nPalette Maker")
-                            .font(.system(size: 32, weight: .bold))
                             .multilineTextAlignment(.center)
-                            .foregroundColor(.primary)
                         
-                        Text("Extract stunning color palettes from any photo. Perfect for designers, artists, and color enthusiasts.")
-                            .font(.system(size: 16))
-                            .foregroundColor(.secondary)
+                        Text("🎨 Instantly get a palette of its most beautiful shades.")
+                            .font(.system(size: 17))
+                            .foregroundColor(.white)
                             .multilineTextAlignment(.center)
-                            .lineSpacing(4)
-                            .padding(.horizontal, 20)
+                        
+                        Text("💾 Save your favorite color sets for design, art, or inspiration.")
+                            .font(.system(size: 17))
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
                     }
+                    .padding(.horizontal, 32)
                     
-                    // Features
-                    VStack(spacing: 16) {
-                        FeatureRow(
-                            icon: "camera.fill",
-                            title: "Capture",
-                            description: "Take photos with your camera"
-                        )
-                        
-                        FeatureRow(
-                            icon: "photo.fill",
-                            title: "Import",
-                            description: "Choose from your photo library"
-                        )
-                        
-                        FeatureRow(
-                            icon: "swatchpalette.fill",
-                            title: "Extract",
-                            description: "Get 6 dominant colors instantly"
-                        )
-                    }
-                    .padding(.top, 16)
-                }
-                
-                Spacer()
-                
-                // Bottom section
-                VStack(spacing: 20) {
-                    // Legal links
-                    HStack(spacing: 24) {
-                        LinkButton(title: "Privacy Policy") {
-                            openURL("https://example.com/privacy")
-                        }
-                        
-                        LinkButton(title: "Terms of Service") {
-                            openURL("https://example.com/terms")
-                        }
-                    }
+                    Spacer()
+                        .frame(height: 48)
                     
-                    // Continue button
-                    GradientButton(title: "Continue", icon: "arrow.right") {
+                    Button(action: {
+                        HapticManager.lightImpact()
                         appViewModel.completeOnboarding()
+                    }) {
+                        Text("Continue")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(Color(hex: "5C3D00"))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 56)
+                            .background(AppColors.buttonGradient)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
                     }
+                    .buttonStyle(ScaleButtonStyle())
                     .padding(.horizontal, 24)
+                    
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    TermsTextView()
+                        .padding(.horizontal, 24)
+                    
+                    Spacer()
+                        .frame(height: max(geometry.safeAreaInsets.bottom, 20) + 40)
                 }
-                .padding(.bottom, 40)
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+struct TermsTextView: View {
+    var body: some View {
+        VStack(spacing: 4) {
+            Text("by proceeding you accept")
+                .font(.system(size: 13))
+                .foregroundColor(.white.opacity(0.6))
+            
+            HStack(spacing: 4) {
+                Text("our")
+                    .font(.system(size: 13))
+                    .foregroundColor(.white.opacity(0.6))
+                
+                Button(action: {
+                    HapticManager.lightImpact()
+                    openURL("https://example.com/terms")
+                }) {
+                    Text("terms of use")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Color(hex: "D98600"))
+                }
+                
+                Text("and")
+                    .font(.system(size: 13))
+                    .foregroundColor(.white.opacity(0.6))
+                
+                Button(action: {
+                    HapticManager.lightImpact()
+                    openURL("https://example.com/privacy")
+                }) {
+                    Text("privacy policy")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Color(hex: "D98600"))
+                }
             }
         }
     }
@@ -93,39 +127,6 @@ struct OnboardingView: View{
     private func openURL(_ urlString: String) {
         guard let url = URL(string: urlString) else { return }
         UIApplication.shared.open(url)
-    }
-}
-
-struct FeatureRow: View {
-    let icon: String
-    let title: String
-    let description: String
-    
-    var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(AppColors.gradient.opacity(0.15))
-                    .frame(width: 48, height: 48)
-                
-                Image(systemName: icon)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(AppColors.gradient)
-            }
-            
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.primary)
-                
-                Text(description)
-                    .font(.system(size: 14))
-                    .foregroundColor(.secondary)
-            }
-            
-            Spacer()
-        }
-        .padding(.horizontal, 32)
     }
 }
 

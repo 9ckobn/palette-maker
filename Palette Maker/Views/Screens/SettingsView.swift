@@ -5,9 +5,10 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     
     var body: some View {
-        ZStack {
-            Color(.systemGroupedBackground)
-                .ignoresSafeArea()
+        GeometryReader { geometry in
+            ZStack {
+                AppColors.radialBackground(geometry: geometry)
+                    .ignoresSafeArea()
             
             VStack(spacing: 0) {
                 // Header
@@ -48,6 +49,7 @@ struct SettingsView: View {
                         .padding(.top, 40)
                 }
             }
+            }
         }
     }
     
@@ -66,14 +68,14 @@ struct SettingsView: View {
                     Text("Back")
                         .font(.system(size: 17))
                 }
-                .foregroundColor(AppColors.primaryRed)
+                .foregroundColor(Color(hex: "FFE031"))
             }
             
             Spacer()
             
             Text("Settings")
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundColor(.primary)
+                .foregroundColor(.white)
             
             Spacer()
             
@@ -88,7 +90,7 @@ struct SettingsView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(Color(.systemBackground))
+        .background(Color.black.opacity(0.3))
     }
     
     // MARK: - App Version
@@ -107,11 +109,11 @@ struct SettingsView: View {
             
             Text("Palette Maker")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(.primary)
+                .foregroundColor(.white)
             
             Text("Version 1.0.0")
                 .font(.system(size: 13))
-                .foregroundColor(.secondary)
+                .foregroundColor(.white.opacity(0.6))
         }
         .frame(maxWidth: .infinity)
     }
