@@ -92,11 +92,11 @@ struct CopyButton: View {
         }) {
             Image(systemName: "doc.on.doc")
                 .font(.system(size: 16, weight: .medium))
-                .foregroundColor(.secondary)
+                .foregroundColor(.white)
                 .frame(width: 32, height: 28)
                 .background(
                     RoundedRectangle(cornerRadius: 6)
-                        .fill(Color(.systemGray6))
+                        .fill(Color.white.opacity(0.2))
                 )
         }
         .buttonStyle(ScaleButtonStyle())

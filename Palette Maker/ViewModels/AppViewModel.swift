@@ -29,7 +29,7 @@ final class AppViewModel: ObservableObject {
             try? await Task.sleep(nanoseconds: nanoseconds)
             
             await MainActor.run {
-                withAnimation(.easeInOut(duration: 0.5)) {
+                withAnimation(.default) {
                     if !persistenceManager.hasSeenOnboarding {
                         currentScreen = .onboarding
                     } else if !permissionManager.hasAnyPermission {
@@ -44,13 +44,13 @@ final class AppViewModel: ObservableObject {
     
     func completeOnboarding() {
         persistenceManager.completeOnboarding()
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.default) {
             currentScreen = .permissionRequest
         }
     }
     
     func navigateToMain() {
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.default) {
             currentScreen = .main
         }
     }
@@ -58,7 +58,7 @@ final class AppViewModel: ObservableObject {
     func navigateToCamera() {
         print("[AppViewModel] Navigating to camera")
         lastImageSource = .camera
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.default) {
             currentScreen = .camera
         }
     }
@@ -66,28 +66,28 @@ final class AppViewModel: ObservableObject {
     func navigateToPhotoPicker() {
         print("[AppViewModel] Navigating to photo picker")
         lastImageSource = .photoLibrary
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.default) {
             currentScreen = .photoPicker
         }
     }
     
     func navigateToResult(image: UIImage) {
         print("[AppViewModel] Navigating to result screen with image size: \(image.size)")
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.default) {
             currentScreen = .result(image: image)
         }
     }
     
     func navigateToSettings() {
         print("[AppViewModel] Navigating to settings")
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.default) {
             currentScreen = .settings
         }
     }
     
     func navigateBack() {
         print("[AppViewModel] Navigating back to main")
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.default) {
             currentScreen = .main
         }
     }

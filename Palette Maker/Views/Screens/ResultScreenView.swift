@@ -45,15 +45,6 @@ struct ResultScreenView: View {
                 actionButtons
             }
             
-            // Loading overlay
-            if viewModel.isExtracting {
-                Color.black.opacity(0.5)
-                    .ignoresSafeArea()
-                
-                LoadingView(message: "Extracting colors...")
-                    .transition(.scale.combined(with: .opacity))
-            }
-            
             // Toast
             if appViewModel.showingToast {
                 VStack {
@@ -81,15 +72,6 @@ struct ResultScreenView: View {
                     }
                 }
                 .shadow(color: .black.opacity(0.3), radius: 10, x: 0, y: 5)
-            } else if !viewModel.isExtracting {
-                // Placeholder while loading
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(.systemGray5).opacity(0.9))
-                    .frame(height: 120)
-                    .overlay(
-                        ProgressView()
-                            .tint(.white)
-                    )
             }
         }
         .padding(.horizontal, 16)

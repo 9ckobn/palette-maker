@@ -284,11 +284,7 @@ struct MainScreenView: View {
                 .transition(.scale.combined(with: .opacity))
             }
             
-            if isLoadingPhoto {
-                Color.black.opacity(0.4)
-                    .ignoresSafeArea()
-                LoadingView(message: "Loading image...")
-            }
+
         }
     }
     

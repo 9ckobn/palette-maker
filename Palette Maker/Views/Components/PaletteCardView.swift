@@ -30,7 +30,7 @@ struct PaletteCardView: View {
                     ForEach(Array(palette.colors.enumerated()), id: \.offset) { index, hex in
                         Text(formatHex(hex))
                             .font(.system(size: 9, weight: .medium, design: .monospaced))
-                            .foregroundColor(.primary)
+                            .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -49,7 +49,16 @@ struct PaletteCardView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 12)
-            .background(Color(.systemBackground))
+            .background(
+                GeometryReader { geo in
+                    RadialGradient(
+                        colors: [Color(hex: "8C000D"), Color(hex: "160002")],
+                        center: UnitPoint(x: 0.5013, y: 0.8862),
+                        startRadius: 0,
+                        endRadius: max(geo.size.width, geo.size.height) * 2.0
+                    )
+                }
+            )
             .clipShape(
                 UnevenRoundedRectangle(
                     topLeadingRadius: 0,
@@ -59,7 +68,16 @@ struct PaletteCardView: View {
                 )
             )
         }
-        .background(Color(.systemBackground))
+        .background(
+            GeometryReader { geo in
+                RadialGradient(
+                    colors: [Color(hex: "8C000D"), Color(hex: "160002")],
+                    center: UnitPoint(x: 0.5013, y: 0.8862),
+                    startRadius: 0,
+                    endRadius: max(geo.size.width, geo.size.height) * 2.0
+                )
+            }
+        )
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
     
@@ -98,7 +116,7 @@ struct ColorPaletteView: View {
                     ForEach(Array(colors.enumerated()), id: \.offset) { index, hex in
                         Text(formatHex(hex))
                             .font(.system(size: 9, weight: .medium, design: .monospaced))
-                            .foregroundColor(.primary)
+                            .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -116,7 +134,16 @@ struct ColorPaletteView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 10)
-            .background(Color(.systemBackground))
+            .background(
+                GeometryReader { geo in
+                    RadialGradient(
+                        colors: [Color(hex: "8C000D"), Color(hex: "160002")],
+                        center: UnitPoint(x: 0.5013, y: 0.8862),
+                        startRadius: 0,
+                        endRadius: max(geo.size.width, geo.size.height) * 2.0
+                    )
+                }
+            )
             .clipShape(
                 UnevenRoundedRectangle(
                     topLeadingRadius: 0,
@@ -126,7 +153,16 @@ struct ColorPaletteView: View {
                 )
             )
         }
-        .background(Color(.systemBackground))
+        .background(
+            GeometryReader { geo in
+                RadialGradient(
+                    colors: [Color(hex: "8C000D"), Color(hex: "160002")],
+                    center: UnitPoint(x: 0.5013, y: 0.8862),
+                    startRadius: 0,
+                    endRadius: max(geo.size.width, geo.size.height) * 2.0
+                )
+            }
+        )
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .shadow(color: .black.opacity(0.1), radius: 6, x: 0, y: 3)
     }

@@ -32,7 +32,6 @@ struct ContentView: View {
                 SettingsView()
             }
         }
-        .transition(.identity)
         .environmentObject(appViewModel)
         .environmentObject(permissionManager)
         .onAppear {
